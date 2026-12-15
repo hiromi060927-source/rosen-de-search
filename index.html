@@ -349,7 +349,7 @@ async function doSearch(q,label){
   const tq=ALIAS[q]||q;
   const list=ok?await searchReal(tq,sts,p=>{prog=p;const b=document.querySelector(".prog i");if(b)b.style.width=Math.round(p*100)+"%"}):searchDemo(q,sts);
   results=[];
-  const list2=brandFilter(tq,list);
+  const list2=ok?brandFilter(tq,list):list;
   for(const p of list2){let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}const wm=walkMin(bd);if(wm>S.walk)continue;results.push(Object.assign(p,{st:best,sd:bd,wm}))}
   busy=false;render();fitMap();
 }
