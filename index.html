@@ -87,6 +87,7 @@ header .sp{flex:1}
 .gpin.on{background:#14181b;color:#fff;border-color:#14181b;transform:scale(1.12)}
 .gst{display:flex;align-items:center;gap:4px;font:700 12px/1 "Zen Kaku Gothic New",sans-serif;color:#14181b;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .gst i{width:18px;height:18px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 1px 3px #0004}
+.gst.sm i{width:11px;height:11px;border-width:1.5px}
 </style>
 <div id="stage">
   <div id="map"></div>
@@ -104,6 +105,7 @@ header .sp{flex:1}
 #car::-webkit-scrollbar{display:none}
 .cc{flex:0 0 min(90%,440px);scroll-snap-align:center;background:var(--bg);border-radius:16px;box-shadow:0 6px 22px #0000002e;padding:10px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;border:2px solid transparent}
 .cc.on{border-color:var(--t)}
+.ph.la{overflow:hidden;position:relative}
 .ph{width:76px;height:76px;border-radius:12px;background:var(--soft) center/cover;display:grid;place-items:center;color:var(--sub)}
 .ct{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden}
 .ct small{font-weight:500;color:var(--sub);overflow:hidden;text-overflow:ellipsis}
@@ -228,7 +230,17 @@ const LINES=RAW.map(([id,name,st])=>{let co="JR",short=name,color="#1d6fb8";
 const BY=Object.fromEntries(LINES.map(l=>[l.id,l]));
 const ORDER=["阪急","JR","Osaka Metro","京都市営地下鉄","京阪","阪神","近鉄","南海","神戸市営地下鉄","北大阪急行","大阪モノレール","能勢電鉄","叡山電鉄","嵐電","山陽電鉄","神戸電鉄","神戸新交通","神戸高速","北神急行","泉北高速","阪堺電車","近江鉄道","京都丹後鉄道","和歌山電鐵","水間鉄道","嵯峨野観光鉄道","その他"];
 const TAGS=[["#電源・Wi-Fi","電源 Wi-Fi カフェ"],["#カフェ・作業","作業 カフェ"],["#サクッと1人飯","一人 定食"],["#ランチ","ランチ"],["#ディナー","ディナー レストラン"],["#ジム","ジム"],["#銭湯・サウナ","銭湯 サウナ"],["#マクド","マクドナルド"],["#ラーメン","ラーメン"],["#居酒屋","居酒屋"]];
-const ALIAS={"マクド":"マクドナルド","マック":"マクドナルド","スタバ":"スターバックス","ミスド":"ミスタードーナツ","ケンタ":"ケンタッキー","サイゼ":"サイゼリヤ","ドンキ":"ドン・キホーテ","銭湯":"銭湯 公衆浴場","ディナー":"ディナー レストラン"};
+const ALIAS={"マクド":"マクドナルド","マック":"マクドナルド","スタバ":"スターバックス","ミスド":"ミスタードーナツ","ケンタ":"ケンタッキー","サイゼ":"サイゼリヤ","ドンキ":"ドン・キホーテ","ココイチ":"CoCo壱番屋","王将":"餃子の王将","セブン":"セブン-イレブン","ファミマ":"ファミリーマート","銭湯":"銭湯 公衆浴場","ディナー":"ディナー レストラン"};
+/* チェーン店：店名にこの文字が入っている店だけを出す */
+const BRANDS={"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ珈琲":["コメダ"],"コメダ":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ","ミスド"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング","burgerking"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱","ココイチ"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ","ドンキ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"コナミスポーツ":["コナミ"],"エニタイムフィットネス":["エニタイム"],"chocozap":["chocozap","チョコザップ"]};
+const GENERIC=new Set(["ランチ","ディナー","カフェ","ジム","銭湯","サウナ","ラーメン","居酒屋","コンビニ","本屋","ドラッグストア","コインランドリー","パン屋","焼肉","寿司","定食","バー","スーパー","レストラン","作業 カフェ","電源 Wi-Fi カフェ","銭湯 サウナ","銭湯 公衆浴場","ディナー レストラン"]);
+const NZ=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-‐－―'’]/g,"");
+function brandFilter(term,list){
+  const keys=BRANDS[term];
+  if(keys)return list.filter(p=>keys.some(k=>NZ(p.name).includes(NZ(k))));
+  if(GENERIC.has(term)||term.includes(" "))return list;
+  const hit=list.filter(p=>NZ(p.name).includes(NZ(term)));
+  return hit.length>=2&&hit.length>=list.length*.3?hit:list}
 const PRESET=["ランチ","ディナー","カフェ","ジム","銭湯","サウナ","マクド","スタバ","ラーメン","居酒屋","コンビニ","本屋","ドラッグストア","コインランドリー"];
 const TIMES=[["now","今すぐ"],["any","時間指定なし"],...["11:30","12:00","13:00","15:00","17:00","18:00","18:30","19:00","19:30","20:00","20:30","21:00","22:00","23:00"].map(t=>[t,"今日"+t])];
 const BUDGETS=[[0,"予算"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"],[5000,"〜¥5,000"],[10000,"〜¥10,000"]];
@@ -284,7 +296,9 @@ function loadMK(){
       setTimeout(()=>fin(true),2500);
     }catch(e){gErr=String(e);fin(false)}};
     const sc=document.createElement("script");
-    sc.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";sc.crossOrigin="anonymous";sc.async=true;sc.onload=boot;
+    window.__ekiMK=boot;
+    sc.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";sc.crossOrigin="anonymous";sc.async=true;
+    sc.dataset.callback="__ekiMK";sc.dataset.libraries="services,full-map,look-around,user-location";
     sc.onerror=()=>{gErr="Appleの地図に接続できませんでした。claude.ai上のプレビューでは外部に接続できないため、自分のURLに置いて開いてください。";fin(false)};
     document.head.appendChild(sc);setTimeout(()=>{if(!window.mapkit){gErr=gErr||"Appleの地図の読み込みがタイムアウトしました。";fin(false)}},9000)});
   return gReady}
@@ -335,7 +349,8 @@ async function doSearch(q,label){
   const tq=ALIAS[q]||q;
   const list=ok?await searchReal(tq,sts,p=>{prog=p;const b=document.querySelector(".prog i");if(b)b.style.width=Math.round(p*100)+"%"}):searchDemo(q,sts);
   results=[];
-  for(const p of list){let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}const wm=walkMin(bd);if(wm>S.walk)continue;results.push(Object.assign(p,{st:best,sd:bd,wm}))}
+  const list2=brandFilter(tq,list);
+  for(const p of list2){let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}const wm=walkMin(bd);if(wm>S.walk)continue;results.push(Object.assign(p,{st:best,sd:bd,wm}))}
   busy=false;render();fitMap();
 }
 function filtered(){const sts=stations();const o=origin(sts);
@@ -344,6 +359,9 @@ function filtered(){const sts=stations();const o=origin(sts);
 
 /* controls */
 function condTxt(){const a=["徒歩"+S.walk+"分以内"];if(S.sort==="station")a.push("駅に近い順");return a.join("・")}
+const MAJOR=new Set(["梅田","大阪梅田","大阪","十三","宝塚","河原町","京都河原町","烏丸","四条","京都","三宮","神戸三宮","難波","なんば","大阪難波","天王寺","淀屋橋","京橋","新大阪","西宮北口","桂","高槻市","茨木市","北千里","千里中央","川西能勢口","出町柳","三条","祇園四条","山科","元町","尼崎","西宮","鶴橋","上本町","大阪上本町","奈良","近鉄奈良","大和西大寺","堺東","中百舌鳥","本町","心斎橋"]);
+function majorSet(){const m=new Set();for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);m.add(l.st[a].n);m.add(l.st[b].n)}
+  for(const s of stations()){if(s.lines.length>1||MAJOR.has(s.n))m.add(s.n)}if(focusSt)m.add(focusSt.n);return m}
 function curStations(){if(S.cur==="all")return stations();const l=BY[S.cur];const [a,b]=rangeOf(l);return l.st.slice(a,b+1).map(s=>({...s,lines:[l]}))}
 function renderCtl(){
   const opts=[["all",S.lines.length?"すべてのマイ路線（"+S.lines.length+"路線）":"路線を設定してください"],...S.lines.map(id=>[id,BY[id].disp])];
@@ -363,7 +381,7 @@ function tagsHtml(p){return `${p.type?`<span class="tg pr">${esc(p.type)}</span>
 function acts(p,full){const isS=S.saved.some(x=>x.id===p.id);
   const route=`https://maps.apple.com/?daddr=${p.la},${p.lo}&dirflg=w`;
   return `${p.demo?"":`<button class="ab pd" data-pd="${esc(p.id)}">写真・営業時間</button>${full?`<a class="ab" href="${esc(route)}" target="_blank" rel="noopener">ルート</a>`:""}<a class="ab" href="${esc(gmapsUrl(p))}" target="_blank" rel="noopener">Google</a>`}<button class="ab" data-sv="${esc(p.id)}" aria-pressed="${isS}">${isS?"保存済み":"保存"}</button>`}
-function renderSheet(){
+function renderSheet(){if(laView){try{laView.destroy()}catch(e){}laView=null}
   const el=$("sheet");const sts=stations();
   if(!S.lines.length){el.innerHTML=`<div class="nores">まず定期券区間の路線を設定してください<br><br><button class="ab" id="goL" style="border-color:var(--t);color:var(--t)">路線を設定する</button></div>`;return}
   if(busy){el.innerHTML=`<div class="prog">「${esc(S.qLabel)}」を${sts.length}駅のまわりで検索中…<div><i style="width:${Math.round(prog*100)}%"></i></div></div>`;return}
@@ -386,8 +404,16 @@ function renderList(){
     <div class="ac">${acts(p,true)}</div></div></div>`).join("");
 }
 let io=null;
+let laView=null;
+function lookAt(id){if(laView){try{laView.destroy()}catch(e){}laView=null}
+  if(!useG||!window.mapkit||!mapkit.LookAroundPreview)return;
+  const p=(results||[]).find(x=>x.id===id);const box=document.querySelector(`.cc[data-id="${CSS.escape(id)}"] .ph`);if(!p||!box)return;
+  const keep=box.innerHTML;box.innerHTML="";box.classList.add("la");
+  try{const v=new mapkit.LookAroundPreview(box,p.raw||C(p.la,p.lo),{showsPointsOfInterest:false});laView=v;
+    v.addEventListener("error",()=>{try{v.destroy()}catch(e){}if(laView===v)laView=null;box.classList.remove("la");box.innerHTML=keep})}
+  catch(e){box.classList.remove("la");box.innerHTML=keep}}
 function observeCards(){if(io)io.disconnect();const car=$("car");if(!car)return;
-  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(filtered().find(p=>p.id===id))}}},{root:car,threshold:[.7]});
+  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(filtered().find(p=>p.id===id));lookAt(id)}}},{root:car,threshold:[.7]});
   for(const c of car.children)io.observe(c)}
 
 /* ---------- maps ---------- */
@@ -407,14 +433,14 @@ function drawSvmkBase(){
     g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${on?"var(--t)":"var(--sub)"}" stroke-opacity="${on?1:.35}" stroke-width="4" vector-effect="non-scaling-stroke"/>`}
   svg.innerHTML=g+`</g><g id="sTop"></g><g id="sPins"></g>`;
 }
-function drawSvgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const r=S.walk*80/1.25*UK/1000;
+function drawSvgTop(){const top=$("sTop");if(!top)return;const mj=majorSet();const [W]=size();const k=V.w/W;const r=S.walk*80/1.25*UK/1000;
   let h="";const sts=curStations();
   if(r/k>5)for(const s of sts)h+=`<circle cx="${px(s.lo)}" cy="${py(s.la)}" r="${r}" fill="var(--t)" fill-opacity="${focusSt&&focusSt.n===s.n?.25:.12}" stroke="var(--t)" stroke-opacity=".35" vector-effect="non-scaling-stroke"/>`;
   const placed=[];
   for(const s of sts){const x=px(s.lo),y=py(s.la);const on=focusSt&&focusSt.n===s.n;
     h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(on?9:7)*k}" fill="var(--blue)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     const bx=x/k+11,by=y/k-8,tw=s.n.length*12+6;
-    if(on||!placed.some(p=>bx<p[0]+p[2]&&bx+tw>p[0]&&by<p[1]+16&&by+16>p[1])){placed.push([bx,by,tw]);h+=`<text x="${x+11*k}" y="${y+4*k}" font-size="${12*k}" font-weight="${on?900:700}" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`}
+    if(mj.has(s.n)&&(on||!placed.some(p=>bx<p[0]+p[2]&&bx+tw>p[0]&&by<p[1]+16&&by+16>p[1]))){placed.push([bx,by,tw]);h+=`<text x="${x+11*k}" y="${y+4*k}" font-size="${12*k}" font-weight="${on?900:700}" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`}
     h+=`</g>`}
   top.innerHTML=h;drawPins()}
 function drawPins(){
@@ -446,9 +472,11 @@ function initMK(){
 function mkBase(){if(!gm)return;gm.removeOverlays(gObjs);gm.removeAnnotations(gAnn);gObjs=[];gAnn=[];
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);const on=S.cur==="all"||S.cur===id;
     gObjs.push(new mapkit.PolylineOverlay(l.st.slice(a,b+1).map(s=>C(s.la,s.lo)),{style:new mapkit.Style({strokeColor:on?"#0e9f8e":"#888888",strokeOpacity:on?.9:.35,lineWidth:5,lineCap:"round",lineJoin:"round"})}))}
+  const mj=majorSet();
   for(const s of curStations()){const on=focusSt&&focusSt.n===s.n;
     gObjs.push(new mapkit.CircleOverlay(C(s.la,s.lo),S.walk*80/1.25,{style:new mapkit.Style({fillColor:"#0e9f8e",fillOpacity:on?.22:.1,strokeColor:"#0e9f8e",strokeOpacity:.35,lineWidth:1})}));
-    gAnn.push(new mapkit.Annotation(C(s.la,s.lo),()=>{const el=document.createElement("div");el.className="gst";el.innerHTML=`<i></i>${esc(s.n)}`;return el},{data:{st:s.n},calloutEnabled:false,anchorOffset:new DOMPoint(0,0)}))}
+    const big=mj.has(s.n);
+    gAnn.push(new mapkit.Annotation(C(s.la,s.lo),()=>{const el=document.createElement("div");el.className="gst"+(big?"":" sm");el.innerHTML=big?`<i></i>${esc(s.n)}`:`<i></i>`;el.title=s.n;return el},{data:{st:s.n},calloutEnabled:false,anchorOffset:new DOMPoint(0,0)}))}
   gm.addOverlays(gObjs);gm.addAnnotations(gAnn)}
 function mkPins(){if(!gm)return;gm.removeAnnotations(gPinObjs);gPinObjs=[];
   for(const p of (results?filtered():[])){
