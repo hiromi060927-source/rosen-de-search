@@ -238,6 +238,7 @@ const $=id=>document.getElementById(id);
 const KEY="ekichika:web-apple:v1";
 let S={lines:["34002","34003","99610","99611"],rng:{},hist:[],walk:5,key:"",base:"",cur:"",sort:"near",saved:[],q:"",qLabel:""};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}
+const MK_TOKEN="eyJraWQiOiJWQzNBWTRMTVRXIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJQQktKNlhVSFpKIiwiaWF0IjoxNzk3MzM0NjE0LCJvcmlnaW4iOiJoaXJvbWkwNjA5Mjctc291cmNlLmdpdGh1Yi5pbyIsInNjb3BlIjoibWFwa2l0X2pzIn0.mZLnpbTRT3ULQBVhWOz7UpdvS3jUn3TeFTwTRF8imcGWfpfi8CoMVYiZlbkZVbMWtDFSxpbQyZWH4Gh9D_haTQ";if(!S.key&&location.hostname==="hiromi060927-source.github.io")S.key=MK_TOKEN;
 S.lines=S.lines.filter(id=>BY[id]);if(S.cur!=="all"&&!S.lines.includes(S.cur))S.cur=S.lines[0]||"all";
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
