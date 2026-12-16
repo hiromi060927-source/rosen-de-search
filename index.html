@@ -66,9 +66,11 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 #svgmap{touch-action:none;user-select:none;-webkit-user-select:none;display:block}
 .fit{position:absolute;right:12px;top:12px;z-index:3;width:40px;height:40px;border-radius:12px;background:var(--bg);box-shadow:0 2px 10px #0002;display:grid;place-items:center}
 .demo{position:absolute;left:12px;top:12px;z-index:3;max-width:calc(100% - 76px);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--sub);box-shadow:0 2px 10px #0002;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gst{display:flex;align-items:center;gap:5px;font:600 12px/1 -apple-system,"Hiragino Sans",sans-serif;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
-.gst i{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #2563eb;box-shadow:0 1px 2px #0003}
-.gst.sm i{width:8px;height:8px;border-width:2px}
+.gst{display:flex;align-items:center;gap:5px;font:600 12px/1 -apple-system,"Hiragino Sans",sans-serif;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.gst i{width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid var(--lc,#2563eb);box-shadow:0 1px 2px #0003;flex:none}
+.gst span{display:none}
+#stage.zin .gst span,.gst.f span{display:inline}
+.gst.f i{width:14px;height:14px;border-width:3.5px}
 .gpin{width:16px;height:16px;border-radius:50%;background:var(--pin);border:2.5px solid #fff;box-shadow:0 1px 4px #0004;transition:transform .15s}
 .gpin.on{transform:scale(1.5);background:#111}
 </style>
@@ -90,6 +92,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .cc.on{border-color:var(--acc)}
 .th{width:76px;height:76px;border-radius:12px;background:var(--accs);color:var(--acc);display:grid;place-items:center;overflow:hidden;position:relative}
 .th img{width:100%;height:100%;object-fit:cover}
+.th>div{position:absolute;inset:0}
 .stl{display:flex;align-items:center;gap:8px;margin-top:3px}
 .stn{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700}
 .stn i{width:8px;height:8px;border-radius:50%}
@@ -324,6 +327,7 @@ async function initG(){
   const opt={center:{lat:34.75,lng:135.5},zoom:12,mapId:"DEMO_MAP_ID",disableDefaultUI:true,clickableIcons:false,gestureHandling:"greedy"};
   try{if(google.maps.ColorScheme)opt.colorScheme=dark?google.maps.ColorScheme.DARK:google.maps.ColorScheme.LIGHT}catch(e){}
   gmap=new Map($("map"),opt);
+  gmap.addListener("zoom_changed",()=>setZoomIn(gmap.getZoom()>=14));
   useG=true;$("svgmap").style.display="none";$("map").style.display="block";drawBase();drawPins()}
 const GF=["id","displayName","formattedAddress","location","regularOpeningHours","priceLevel","priceRange","rating","userRatingCount","primaryTypeDisplayName","googleMapsURI","businessStatus","photos"];
 const GTYPE={"カフェ":"cafe","ランチ":"restaurant","ラーメン":"ramen_restaurant","ジム":"gym","コンビニ":"convenience_store"};
@@ -386,7 +390,8 @@ async function doSearch(q,label){
   const walk=Math.max(S.walk,5);searchedWalk=walk;
   const seen=new Set();let fitted=false,raf=0;
   const add=list=>{if(my!==runId)return;
-    for(const p of (okG||ok)?refine(term,tag,list):list){if(seen.has(p.id))continue;seen.add(p.id);
+    for(const p of (okG||ok)?refine(term,tag,list):list){const rid=p.raw&&p.raw.id?"r:"+p.raw.id:p.id;if(seen.has(rid)||seen.has(p.id))continue;
+      const nn=NZ(p.name);if(results.some(x=>NZ(x.name)===nn&&dist(x,p)<80))continue;seen.add(rid);seen.add(p.id);
       let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}
       if(okG?estMin(bd)>walk:bd/80>walk)continue;
       results.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
@@ -425,7 +430,7 @@ function infoTags(p){const d=whenDate()||new Date();const oa=p.oa||openAt(p,d);l
   if(p.rating)h+=`<span class="tg rt">★${esc(p.rating)}</span>`;
   return h}
 function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅</span>${walkTxt(p)}</div><div class="tgs">${infoTags(p)}</div></div>`}
-function renderSheet(){
+function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
   if(busy&&!(results&&results.length)){el.innerHTML=`<div class="msg"><b>${esc(S.ql)}</b> を${stations().length}駅のまわりで探しています<div class="bar"><i style="width:${Math.round(prog*100)}%"></i></div></div>`;return}
@@ -438,9 +443,16 @@ function renderSheet(){
   else h+=`<div id="car">${f.map(p=>`<button class="cc" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}</div>`;
   el.innerHTML=h;observeCards();
 }
+let laCard=null;
+function cardLook(id){if(laCard){try{laCard.v.destroy()}catch(e){}if(laCard.box)laCard.box.innerHTML=laCard.keep;laCard=null}
+  if(!useMK||!window.mapkit||!mapkit.LookAroundPreview)return;
+  const p=(results||[]).find(x=>x.id===id);const box=document.querySelector(`.cc[data-id="${CSS.escape(id)}"] .th`);if(!p||!box||p.photo)return;
+  const keep=box.innerHTML;box.innerHTML="";
+  try{const v=new mapkit.LookAroundPreview(box,p.raw||C(p.la,p.lo),{showsPointsOfInterest:false,isNavigationEnabled:false,isScrollEnabled:false,isZoomEnabled:false});laCard={v,box,keep};
+    v.addEventListener("error",()=>{if(laCard&&laCard.v===v){try{v.destroy()}catch(e){}box.innerHTML=keep;laCard=null}})}catch(e){box.innerHTML=keep}}
 let io=null;
 function observeCards(){if(io)io.disconnect();const car=$("car");if(!car)return;
-  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(visible().find(p=>p.id===id))}}},{root:car,threshold:[.7]});
+  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(visible().find(p=>p.id===id));cardLook(id)}}},{root:car,threshold:[.7]});
   for(const c of car.children)io.observe(c)}
 function pickPin(id){sel=id;const c=document.querySelector(`.cc[data-id="${CSS.escape(id)}"]`);if(c)c.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});drawPins()}
 
@@ -451,6 +463,7 @@ function initMK(){
   gm=new mapkit.Map($("map"),{showsCompass:mapkit.FeatureVisibility.Hidden,showsZoomControl:false,showsMapTypeControl:false,showsUserLocation:true,showsUserLocationControl:false,isRotationEnabled:false,colorScheme:dark?mapkit.Map.ColorSchemes.Dark:mapkit.Map.ColorSchemes.Light});
   try{gm.pointOfInterestFilter=mapkit.PointOfInterestFilter.excludingAllCategories}catch(e){}
   gm.addEventListener("select",e=>{const a=e.annotation;const d=a&&a.data;setTimeout(()=>{try{a.selected=false}catch(x){}},0);if(!d)return;if(d.st)toggleSt(d.st);else if(d.id)pickPin(d.id)});
+  gm.addEventListener("region-change-end",()=>{try{setZoomIn(gm.region.span.latitudeDelta<.045)}catch(e){}});
   useMK=true;$("svgmap").style.display="none";$("map").style.display="block";drawBase();drawPins()}
 function drawBase(){
   if(useG){gBase();return}
@@ -459,9 +472,7 @@ function drawBase(){
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);
     mkLines.push(new mapkit.PolylineOverlay(l.st.slice(a,b+1).map(s=>C(s.la,s.lo)),{style:new mapkit.Style({strokeColor:l.color,strokeOpacity:.85,lineWidth:4,lineCap:"round",lineJoin:"round"})}))}
   if(focusSt)mkCirc.push(new mapkit.CircleOverlay(C(focusSt.la,focusSt.lo),S.walk*80/1.3,{style:new mapkit.Style({fillColor:"#0d9488",fillOpacity:.12,strokeColor:"#0d9488",strokeOpacity:.5,lineWidth:1})}));
-  const mj=majorSet();
-  for(const s of stations()){const big=mj.has(s.n);
-    mkSt.push(new mapkit.Annotation(C(s.la,s.lo),()=>{const el=document.createElement("div");el.className="gst"+(big?"":" sm");el.innerHTML=big?`<i></i>${esc(s.n)}`:"<i></i>";return el},{data:{st:s.n},calloutEnabled:false,displayPriority:big?750:250,size:{width:big?90:10,height:14}}))}
+  for(const s of stations())mkSt.push(new mapkit.Annotation(C(s.la,s.lo),()=>stEl(s),{data:{st:s.n},calloutEnabled:false,displayPriority:750,anchorOffset:new DOMPoint(0,0)}));
   gm.addOverlays(mkLines.concat(mkCirc));gm.addAnnotations(mkSt)}
 function drawPins(){
   if(useG){gDrawPins();return}
@@ -476,13 +487,14 @@ function fitMap(){const f=results?visible():[];const pts=f.length?f:(focusSt?[fo
   if(useMK){const r=regionOf(pts);gm.setRegionAnimated(new mapkit.CoordinateRegion(C(r.la,r.lo),new mapkit.CoordinateSpan(r.lat,r.lon)))}else svgFit(pts)}
 function panTo(p){if(!p)return;if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*.2,p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
 
+function stEl(s){const el=document.createElement("div");el.className="gst"+(focusSt&&focusSt.n===s.n?" f":"");el.style.setProperty("--lc",s.lines[0].color);el.innerHTML=`<i></i><span>${esc(s.n)}</span>`;return el}
+function setZoomIn(on){$("stage").classList.toggle("zin",on)}
 function gClear(arr){for(const o of arr){if(o.setMap)o.setMap(null);else o.map=null}arr.length=0}
 function gBase(){gClear(gLines);gClear(gSt);
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);gLines.push(new google.maps.Polyline({map:gmap,path:l.st.slice(a,b+1).map(s=>({lat:s.la,lng:s.lo})),strokeColor:l.color,strokeOpacity:.85,strokeWeight:4}))}
   if(focusSt)gLines.push(new google.maps.Circle({map:gmap,center:{lat:focusSt.la,lng:focusSt.lo},radius:S.walk*80/1.3,fillColor:"#0d9488",fillOpacity:.12,strokeColor:"#0d9488",strokeOpacity:.5,strokeWeight:1,clickable:false}));
-  const mj=majorSet();
-  for(const s of stations()){const big=mj.has(s.n);const el=document.createElement("div");el.className="gst"+(big?"":" sm");el.innerHTML=big?`<i></i>${esc(s.n)}`:"<i></i>";
-    const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:s.la,lng:s.lo},content:el,zIndex:big?5:1,gmpClickable:true});m.addListener("gmp-click",()=>toggleSt(s.n));gSt.push(m)}}
+  for(const s of stations()){const el=stEl(s);
+    const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:s.la,lng:s.lo},content:el,zIndex:5,gmpClickable:true});m.addListener("gmp-click",()=>toggleSt(s.n));gSt.push(m)}}
 function gDrawPins(){gClear(gPins);
   for(const p of (results?visible():[])){const el=document.createElement("div");el.className="gpin"+(p.id===sel?" on":"");
     const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:p.la,lng:p.lo},content:el,zIndex:p.id===sel?100:10,gmpClickable:true});m.addListener("gmp-click",()=>pickPin(p.id));gPins.push(m)}}
@@ -496,10 +508,10 @@ function svgBase(){let g=`<g fill="none" stroke-linecap="round" stroke-linejoin=
   for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${l.color}" stroke-width="4" vector-effect="non-scaling-stroke"/>`}
   svg.innerHTML=g+`</g><g id="sTop"></g><g id="sPins"></g>`;svgTop()}
-function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const mj=majorSet();let h="";
+function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<45;let h="";
   if(focusSt)h+=`<circle cx="${px(focusSt.lo)}" cy="${py(focusSt.la)}" r="${S.walk*80/1.3/111.32}" fill="#0d9488" fill-opacity=".12" stroke="#0d9488" stroke-opacity=".5" vector-effect="non-scaling-stroke"/>`;
-  for(const s of stations()){const x=px(s.lo),y=py(s.la),big=mj.has(s.n);
-    h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(big?6:4)*k}" fill="#fff" stroke="#2563eb" stroke-width="${big?3:2}" vector-effect="non-scaling-stroke"/>${big?`<text x="${x+9*k}" y="${y+4*k}" font-size="${12*k}" font-weight="600" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`:""}</g>`}
+  for(const s of stations()){const x=px(s.lo),y=py(s.la),f=!!focusSt&&focusSt.n===s.n,big=zin||f;
+    h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(f?7:5)*k}" fill="#fff" stroke="${s.lines[0].color}" stroke-width="${f?3.5:2.5}" vector-effect="non-scaling-stroke"/>${big?`<text x="${x+9*k}" y="${y+4*k}" font-size="${12*k}" font-weight="600" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`:""}</g>`}
   top.innerHTML=h;svgPins()}
 function svgPins(){const g=$("sPins");if(!g)return;const [W]=size();const k=V.w/W;
   g.innerHTML=[...(results?visible():[])].sort((a,b)=>(a.id===sel)-(b.id===sel)).map(p=>`<circle class="pin" data-id="${esc(p.id)}" cx="${px(p.lo)}" cy="${py(p.la)}" r="${(p.id===sel?11:8)*k}" fill="${p.id===sel?"#111":"#ff5a36"}" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`).join("")}
