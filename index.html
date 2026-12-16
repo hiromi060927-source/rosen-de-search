@@ -254,7 +254,7 @@ function walkOf(p){return p.eta!=null?p.eta:estMin(p.sd)}
 function visible(){const o=origin();
   const d=whenDate();
   const f=(results||[]).filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
-    .filter(p=>!(d&&p.oa&&!p.oa.open)&&!(S.budget&&p.pr&&p.pr.lo>S.budget));
+    .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!(S.budget&&p.pr&&p.pr.lo>S.budget));
   f.sort(S.sort==="station"?(a,b)=>walkOf(a)-walkOf(b):(a,b)=>a.od-b.od);return f}
 
 /* ---------- Apple MapKit JS ---------- */
@@ -284,15 +284,15 @@ function mkSearch(term,c,r,cats){return new Promise(res=>{
     return {id:"a:"+p.name+k.latitude.toFixed(5)+","+k.longitude.toFixed(5),name:p.name||"名称不明",cat:p.pointOfInterestCategory||"",type:CATJA[p.pointOfInterestCategory]||"",
       addr:(p.formattedAddress||"").replace(/〒\d{3}-\d{4}\s*/g,"").replace(/^日本[、,]?\s*/,"").replace(/[、,]?\s*日本$/,"").trim(),la:k.latitude,lo:k.longitude,raw:p}})})},{region:reg})})}
 const cache=new Map();
-async function searchReal(term,cats,sts){
+async function searchReal(term,cats,sts,onAdd){
   const rr=S.walk*80+80;
   const groups=[];for(const s of sts){const g=groups.find(g=>dist(g.m[0],s)<900);if(g)g.m.push(s);else groups.push({m:[s]})}
   for(const g of groups){g.c={la:g.m.reduce((a,s)=>a+s.la,0)/g.m.length,lo:g.m.reduce((a,s)=>a+s.lo,0)/g.m.length};g.r=Math.max(...g.m.map(s=>dist(g.c,s)))+rr}
   const all=new Map();let n=0,errs=0;
   const run=async g=>{const ck=term+"|"+(cats||[]).join()+"|"+g.c.la.toFixed(4)+","+g.c.lo.toFixed(4)+"|"+Math.round(g.r);let list=cache.get(ck);
     if(!list){const r=await mkSearch(term,g.c,g.r,cats);if(r.err)errs++;else{list=r.places;cache.set(ck,list)}}
-    for(const p of list||[])all.set(p.id,p);prog=++n/groups.length;const b=document.querySelector(".bar i");if(b)b.style.width=Math.round(prog*100)+"%"};
-  const qd=[...groups];await Promise.all(Array.from({length:2},async()=>{while(qd.length)await run(qd.shift())}));
+    for(const p of list||[])all.set(p.id,p);prog=++n/groups.length;if(onAdd)onAdd(list||[])};
+  const qd=[...groups];await Promise.all(Array.from({length:5},async()=>{while(qd.length)await run(qd.shift())}));
   warn=errs?"一部の駅を検索できませんでした。少し待ってからもう一度お試しください。":"";
   return [...all.values()]}
 /* 実際の徒歩ルートの時間（Apple の経路検索）。駅ごとにまとめて問い合わせる */
@@ -303,7 +303,7 @@ async function etaAll(list){
   const by=new Map();for(const p of list){if(!by.has(p.st.n))by.set(p.st.n,{st:p.st,ps:[]});by.get(p.st.n).ps.push(p)}
   const jobs=[];for(const {st,ps} of by.values())for(let i=0;i<ps.length;i+=10)jobs.push({st,ps:ps.slice(i,i+10)});
   const run=async j=>{const r=await mkEta(j.st,j.ps);if(r)j.ps.forEach((p,i)=>{if(r[i]!=null)p.eta=r[i]})};
-  await Promise.all(Array.from({length:3},async()=>{while(jobs.length)await run(jobs.shift())}))}
+  await Promise.all(Array.from({length:5},async()=>{while(jobs.length)await run(jobs.shift())}))}
 
 /* ---------- Google（地図・店・営業時間・価格） ---------- */
 let gReady=null,gmap=null,useG=false,gLines=[],gSt=[],gPins=[];
@@ -340,16 +340,16 @@ async function gSearch(term,type,c,r){const {Place}=await google.maps.importLibr
   if(type){req.includedType=type;req.useStrictTypeFiltering=true}
   try{const r1=await Place.searchByText(req);return {places:(r1.places||[]).map(gNorm)}}
   catch(e){if(type){delete req.includedType;delete req.useStrictTypeFiltering;try{const r2=await Place.searchByText(req);return {places:(r2.places||[]).map(gNorm)}}catch(e2){}}return {err:String(e&&e.message||e)}}}
-async function searchGoogle(term,tag,sts){
+async function searchGoogle(term,tag,sts,onAdd){
   const rr=S.walk*80+80;const type=tag?GTYPE[tag.l]:null;
   const groups=[];for(const s of sts){const g=groups.find(g=>dist(g.m[0],s)<600);if(g)g.m.push(s);else groups.push({m:[s]})}
   for(const g of groups){g.c={la:g.m.reduce((a,s)=>a+s.la,0)/g.m.length,lo:g.m.reduce((a,s)=>a+s.lo,0)/g.m.length};g.r=Math.max(...g.m.map(s=>dist(g.c,s)))+rr}
   const all=new Map();let n=0,errs=0,last="";
   const run=async g=>{const ck="g|"+term+"|"+type+"|"+g.c.la.toFixed(4)+","+g.c.lo.toFixed(4)+"|"+Math.round(g.r);let list=cache.get(ck);
     if(!list){const r=await gSearch(term,type,g.c,g.r);if(r.err){errs++;last=r.err}else{list=r.places;cache.set(ck,list)}}
-    for(const p of list||[])if(p.status!=="CLOSED_PERMANENTLY"&&p.status!=="CLOSED_TEMPORARILY")all.set(p.id,p);
-    prog=++n/groups.length;const b=document.querySelector(".bar i");if(b)b.style.width=Math.round(prog*100)+"%"};
-  const qd=[...groups];await Promise.all(Array.from({length:4},async()=>{while(qd.length)await run(qd.shift())}));
+    const ok2=(list||[]).filter(p=>p.status!=="CLOSED_PERMANENTLY"&&p.status!=="CLOSED_TEMPORARILY");for(const p of ok2)all.set(p.id,p);
+    prog=++n/groups.length;if(onAdd)onAdd(ok2)};
+  const qd=[...groups];await Promise.all(Array.from({length:5},async()=>{while(qd.length)await run(qd.shift())}));
   warn=errs?"一部の駅を検索できませんでした（"+last+"）":"";
   return [...all.values()]}
 
@@ -371,24 +371,30 @@ function refine(term,tag,list){
   if(tag||term.includes(" "))return list;
   const hit=list.filter(p=>NZ(p.name).includes(NZ(term)));
   return hit.length>=2&&hit.length>=list.length*.3?hit:list}
+let searchedWalk=0,runId=0;
 async function doSearch(q,label){
   q=(q||"").trim();if(!q)return;label=label||q;closeOv();
   S.q=q;S.ql=label;S.hist=[label,...S.hist.filter(x=>x!==label)].slice(0,12);save();
-  const sts=stations();sel=null;warn="";
+  const sts=stations();sel=null;warn="";const my=++runId;
   if(!sts.length){results=[];render();return}
-  busy=true;prog=0;results=null;render();
-  if(!here)await locate();
+  busy=true;prog=0;results=[];render();
+  if(!here)locate().then(()=>{if(my===runId)render()});   // 位置は待たずに検索を始める
   const okG=await loadG();let ok=false;
   if(okG){if(!gmap)await initG()}else{ok=await loadMK();if(ok&&!gm)initMK()}
   const tag=TAGS.find(t=>t.l===label);
   const term=tag?tag.q:(ALIAS[q]||q);
-  let list=okG?refine(term,tag,await searchGoogle(term,tag,sts)):ok?refine(term,tag,await searchReal(term,tag&&tag.cats,sts)):searchDemo(label,sts);
-  const out=[];
-  for(const p of list){let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}
-    if(okG?estMin(bd)>S.walk:bd/80>S.walk)continue;   // 歩いて間に合わない店は先に外す
-    out.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
-  results=out;busy=false;render();fitMap();
-  if(ok&&out.length){etaBusy=true;render();await etaAll(out);results=out.filter(p=>walkOf(p)<=S.walk);etaBusy=false;sel=null;render();fitMap()}
+  const walk=Math.max(S.walk,5);searchedWalk=walk;
+  const seen=new Set();let fitted=false,raf=0;
+  const add=list=>{if(my!==runId)return;
+    for(const p of (okG||ok)?refine(term,tag,list):list){if(seen.has(p.id))continue;seen.add(p.id);
+      let best=null,bd=1e9;for(const s of sts){const d=dist(s,p);if(d<bd){bd=d;best=s}}
+      if(okG?estMin(bd)>walk:bd/80>walk)continue;
+      results.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(my!==runId)return;if(results.length)busy=false;render();if(!fitted&&results.length>=3){fitted=true;fitMap()}})};
+  if(okG)await searchGoogle(term,tag,sts,add);else if(ok)await searchReal(term,tag&&tag.cats,sts,add);else add(searchDemo(label,sts));
+  if(my!==runId)return;
+  prog=1;busy=false;render();fitMap();
+  if(ok&&results.length){etaBusy=true;render();await etaAll(results);if(my!==runId)return;etaBusy=false;render()}
 }
 function clearSearch(){S.q="";S.ql="";results=null;sel=null;warn="";save();render()}
 
@@ -422,11 +428,11 @@ function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div
 function renderSheet(){
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
-  if(busy){el.innerHTML=`<div class="msg"><b>${esc(S.ql)}</b> を${stations().length}駅のまわりで探しています<div class="bar"><i style="width:${Math.round(prog*100)}%"></i></div></div>`;return}
+  if(busy&&!(results&&results.length)){el.innerHTML=`<div class="msg"><b>${esc(S.ql)}</b> を${stations().length}駅のまわりで探しています<div class="bar"><i style="width:${Math.round(prog*100)}%"></i></div></div>`;return}
   if(!results){el.innerHTML=`<div class="msg"><b>帰り道に寄れる場所を探せます</b><br>タグか検索から選ぶと、区間内の駅から歩ける場所が近い順に並びます。</div>`;return}
   const f=visible();const o=origin();
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
-  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
+  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
   if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内には見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<br><button class="ch w" id="walkBtn2" style="margin-top:10px">条件を変える</button></div>`;
   else h+=`<div id="car">${f.map(p=>`<button class="cc" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}</div>`;
@@ -533,7 +539,7 @@ $("ovPre").addEventListener("input",e=>{if(e.target.id==="qIn")renderSearch()});
 $("ovPre").addEventListener("submit",e=>{e.preventDefault();const v=$("qIn").value.trim();if(v){const t=TAGS.find(x=>x.l===v);t?doSearch(t.q,t.l):doSearch(v)}});
 
 /* 徒歩・並び順 */
-function openWalk(){openOv("walk","しぼり込み");const w0=S.walk;ovClose=()=>{if(S.walk!==w0&&S.q)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
+function openWalk(){openOv("walk","しぼり込み");ovClose=()=>{if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
 function renderWalk(){const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${l}</button>`).join("")}</div>`;
   const hasData=useG||!S.key;
   $("ovB").innerHTML=`<div class="lbl">駅から歩いて</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"15分"]])}
@@ -559,7 +565,7 @@ $("ovB").addEventListener("change",e=>{const t=e.target;
   if(t.dataset.t){const id=t.dataset.t;if(t.checked){if(!S.lines.includes(id))S.lines.push(id)}else{S.lines=S.lines.filter(x=>x!==id);delete S.rng[id]}save();renderLines()}
   if(t.dataset.r){const id=t.dataset.r;const r=rangeOf(BY[id]);r[+t.dataset.i]=+t.value;S.rng[id]=r;save();renderLines()}
   if(t.id==="baseSel"){S.base=t.value;save()}
-  if(t.id==="tSel"){S.time=t.value;save()}});
+  if(t.id==="tSel"){S.time=t.value;save();sel=null;render()}});
 
 /* 店の詳細 */
 function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;openOv("detail",p.name);
@@ -619,7 +625,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
-  const f=t.closest("[data-f]");if(f){const k=f.dataset.f;S[k]=k==="sort"?f.dataset.v:+f.dataset.v;save();return renderWalk()}
+  const f=t.closest("[data-f]");if(f){const k=f.dataset.f;S[k]=k==="sort"?f.dataset.v:+f.dataset.v;save();renderWalk();if(!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
   const li=t.closest(".li");if(li){const id=li.dataset.id;closeOv();pickPin(id);return setTimeout(()=>openDetail(id),60)}
   const sv=t.closest("[data-sv]");if(sv){const id=sv.dataset.sv;const p=(results||[]).find(x=>x.id===id);
     if(S.saved.some(x=>x.id===id))S.saved=S.saved.filter(x=>x.id!==id);
