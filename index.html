@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>路線DEサーチ</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="路線DE">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="claude:search" content="定期区間の路線を登録して、帰り道の駅近にあるお店をまとめて探せる地図アプリ。検索バーかタグで探したいものを選ぶと、区間内の各駅から実際の徒歩時間で行ける店が近い順に地図とカードで並ぶ。白地に青緑のアクセントの、シンプルなiPhoneアプリ風デザイン。沿線検索、駅近検索、帰り道検索。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1012);--ink:light-dark(#111418,#f1f3f5);--sub:light-dark(#6b7178,#9aa1a9);--line:light-dark(#eceef1,#23272c);--soft:light-dark(#f4f5f7,#191c20);--map:light-dark(#eef0ed,#16191c);--acc:#0d9488;--accs:light-dark(#e6f5f3,#0f2e2b);--pin:#ff5a36;--road:light-dark(#ffffff,#262b30)}
@@ -34,6 +40,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .sb b{flex:1;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb b.ph{color:var(--sub);font-weight:500}
 .sb .x{width:32px;height:32px;display:grid;place-items:center;color:var(--sub)}
+.sb .x[hidden]{display:none}
 .row{display:flex;gap:6px;padding:8px 12px}
 .ch{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .ch[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -114,6 +121,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .msg b{color:var(--ink)}
 .bar{height:3px;background:var(--soft);border-radius:2px;overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.qk .ch{background:var(--accs);border-color:transparent;color:var(--acc);height:36px;font-size:14px}
+.sm2{font-size:12px}
 .warn{pointer-events:auto;margin:0 12px 8px;font-size:12px;color:var(--sub);background:var(--bg);border-radius:12px;padding:8px 12px;box-shadow:0 2px 10px #0002}
 </style>
   <div id="sheet"></div>
@@ -147,11 +157,15 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .ln small{color:var(--sub);font-size:12px}
 .rng{display:flex;align-items:center;gap:6px;padding:0 0 12px 14px;font-size:13px;color:var(--sub)}
 .rng select{flex:1;height:36px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 6px;font-size:16px;color:var(--ink)}
+.intro{margin:0 16px 12px;font-size:14px;line-height:1.7;color:var(--sub)}.intro b{color:var(--ink)}
 .grp{font-size:12px;font-weight:600;color:var(--sub);margin:18px 0 2px}
 .acts{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
 .ab{flex:1;height:44px;border-radius:12px;background:var(--soft);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
 .ab.pr{background:var(--acc);color:#fff}
 .ab[aria-pressed=true]{background:var(--accs);color:var(--acc)}
+.ab.sq{flex:0 0 44px}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:40}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 .dsum{padding:0 16px 10px;font-size:13px;color:var(--sub)}
 .dsum b{color:var(--ink)}
 #pdc{min-height:260px}
@@ -164,6 +178,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .wkl{font-size:13px;color:var(--sub);padding:8px 0 8px 52px;border-bottom:1px solid var(--line);line-height:1.8}
 .wkl .t{color:var(--ink);font-weight:700}
 .li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:start}
+.sth{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px;border-bottom:2px solid var(--ink)}.sth b{font-size:16px}.sth span{font-size:12px;color:var(--sub)}
 .li{grid-template-columns:64px minmax(0,1fr)}.li .th{width:64px;height:64px;border-radius:10px}.li .tgs{flex-wrap:wrap}
 .sv{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sv a{flex:1;color:var(--ink);text-decoration:none}
@@ -204,6 +219,13 @@ const TAGS=[
   {l:"スタバ",q:"スターバックス",names:["スターバックス","starbucks"]},
   {l:"すき家",q:"すき家",names:["すき家"]}
 ];
+/* 時間帯ごとのおすすめ（朝はカフェ、夕方は夕飯…） */
+function slot(){const h=new Date().getHours();
+  if(h>=5&&h<10)return {lab:"朝の寄り道に",tags:["カフェ","コンビニ","スタバ"]};
+  if(h<14&&h>=10)return {lab:"お昼ごはんに",tags:["ランチ","ラーメン","すき家"]};
+  if(h<17&&h>=14)return {lab:"ひと休みに",tags:["カフェ","スタバ","マクド"]};
+  if(h<22&&h>=17)return {lab:"帰り道に",tags:["ラーメン","居酒屋","ジム","銭湯・サウナ"]};
+  return {lab:"夜の寄り道に",tags:["コンビニ","ラーメン","銭湯・サウナ"]}}
 const ALIAS={"マクド":"マクドナルド","マック":"マクドナルド","スタバ":"スターバックス","ミスド":"ミスタードーナツ","ケンタ":"ケンタッキー","サイゼ":"サイゼリヤ","ドンキ":"ドン・キホーテ","ココイチ":"CoCo壱番屋","王将":"餃子の王将","セブン":"セブン-イレブン","ファミマ":"ファミリーマート"};
 const BRANDS={"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ":["コメダ"],"コメダ珈琲":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"エニタイムフィットネス":["エニタイム"],"エニタイム":["エニタイム"],"chocozap":["chocozap","チョコザップ"],"チョコザップ":["chocozap","チョコザップ"]};
 const SUGGEST=["カフェ","ランチ","ラーメン","居酒屋","ジム","銭湯","コンビニ","マクド","スタバ","すき家","吉野家","コメダ","ドラッグストア","本屋","パン屋","100均"];
@@ -213,8 +235,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=id=>document.getElementById(id);
 const NZ=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-‐－―'’]/g,"");
 const KEY="rosen:v1";
-let S={lines:["34002","34003","99610","99611"],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,base:"",saved:[],q:"",ql:""};
-try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}
+let FIRST=false;
+let S={lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,base:"",saved:[],q:"",ql:""};
+try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v);else FIRST=true}catch(e){FIRST=true}
 if(!S.key&&location.hostname==="hiromi060927-source.github.io")S.key="eyJraWQiOiJWQzNBWTRMTVRXIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJQQktKNlhVSFpKIiwiaWF0IjoxNzk3MzM0NjE0LCJvcmlnaW4iOiJoaXJvbWkwNjA5Mjctc291cmNlLmdpdGh1Yi5pbyIsInNjb3BlIjoibWFwa2l0X2pzIn0.mZLnpbTRT3ULQBVhWOz7UpdvS3jUn3TeFTwTRF8imcGWfpfi8CoMVYiZlbkZVbMWtDFSxpbQyZWH4Gh9D_haTQ";
 S.lines=S.lines.filter(id=>BY[id]);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -399,6 +422,7 @@ async function doSearch(q,label){
   if(okG)await searchGoogle(term,tag,sts,add);else if(ok)await searchReal(term,tag&&tag.cats,sts,add);else add(searchDemo(label,sts));
   if(my!==runId)return;
   prog=1;busy=false;render();fitMap();
+  if(!S.hinted&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&location.hostname.endsWith("github.io")){S.hinted=1;save();setTimeout(()=>toast("共有ボタン→「ホーム画面に追加」でアプリのように使えます"),1500)}
   if(ok&&results.length){etaBusy=true;render();await etaAll(results);if(my!==runId)return;etaBusy=false;render()}
 }
 function clearSearch(){S.q="";S.ql="";results=null;sel=null;warn="";save();render()}
@@ -411,7 +435,7 @@ function renderTop(){
   const has=!!S.ql;$("qTxt").textContent=has?S.ql:"帰り道に何を探す？";$("qTxt").classList.toggle("ph",!has);$("qClr").hidden=!has;
   const cond=["徒歩"+S.walk+"分"];if(useG){if(S.time==="now")cond.push("営業中");else if(S.time!=="any")cond.push(S.time+"営業");if(S.budget)cond.push("〜"+yen(S.budget))}
   $("chips").innerHTML=`<button class="ch w" id="walkBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${esc(cond.join("・"))}</button>`+
-    TAGS.map(t=>`<button class="ch" data-tag="${esc(t.l)}" aria-pressed="${S.ql===t.l}">${esc(t.l)}</button>`).join("");
+    (()=>{const sl=slot().tags;return [...TAGS].sort((a,b)=>(sl.includes(a.l)?sl.indexOf(a.l):99)-(sl.includes(b.l)?sl.indexOf(b.l):99))})().map(t=>`<button class="ch" data-tag="${esc(t.l)}" aria-pressed="${S.ql===t.l}">${esc(t.l)}</button>`).join("");
   const cnt={};for(const p of (results?visible():[]))cnt[p.st.n]=(cnt[p.st.n]||0)+1;
   $("strip").innerHTML=stations().map(s=>`<button class="sx" style="--lc:${s.lines[0].color}" data-st="${esc(s.n)}" aria-pressed="${!!focusSt&&focusSt.n===s.n}"><i></i><span>${esc(s.n)}</span>${cnt[s.n]?`<em>${cnt[s.n]}</em>`:""}</button>`).join("")||`<div style="padding:6px 6px 2px;font-size:12px;color:var(--sub)">上の「路線を設定する」から、定期の区間を登録してください</div>`;
 }
@@ -434,7 +458,7 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
   if(busy&&!(results&&results.length)){el.innerHTML=`<div class="msg"><b>${esc(S.ql)}</b> を${stations().length}駅のまわりで探しています<div class="bar"><i style="width:${Math.round(prog*100)}%"></i></div></div>`;return}
-  if(!results){el.innerHTML=`<div class="msg"><b>帰り道に寄れる場所を探せます</b><br>タグか検索から選ぶと、区間内の駅から歩ける場所が近い順に並びます。</div>`;return}
+  if(!results){const sl=slot();el.innerHTML=`<div class="msg"><b>${sl.lab}、なにか寄っていく？</b><div class="qk">${sl.tags.map(x=>`<button class="ch" data-tag="${esc(x)}">${esc(x)}</button>`).join("")}</div><span class="sm2">区間の${stations().length}駅から、歩いて行ける場所だけを近い順に出します。</span></div>`;return}
   const f=visible();const o=origin();
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
   h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
@@ -563,9 +587,9 @@ function renderWalk(){const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<
 /* 路線 */
 function openLines(){openOv("lines","定期の区間");const l0=JSON.stringify([S.lines,S.rng]);
   ovClose=()=>{if(JSON.stringify([S.lines,S.rng])!==l0){focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else{render();fitMap()}}};
-  $("ovPre").innerHTML=`<div style="padding:0 16px"><input class="inp" id="lsIn" placeholder="路線名・会社名で探す（例：阪急、地下鉄）" autocomplete="off"></div>`;renderLines()}
+  $("ovPre").innerHTML=`${S.lines.length?"":`<p class="intro">ふだん乗る路線にチェックを入れて、<b>乗る駅〜降りる駅</b>を選んでください。<br>その区間の駅から歩いて行ける場所だけを探します。</p>`}<div style="padding:0 16px"><input class="inp" id="lsIn" placeholder="駅名・路線名で探す（例：十三、阪急）" autocomplete="off"></div>`;renderLines()}
 function renderLines(){const f=$("lsIn").value.trim();const groups={};
-  for(const l of LINES){if(f&&!(l.disp+l.name).includes(f))continue;(groups[l.co]=groups[l.co]||[]).push(l)}
+  for(const l of LINES){if(f&&!(l.disp+l.name).includes(f)&&!l.st.some(s=>s.n.includes(f)))continue;(groups[l.co]=groups[l.co]||[]).push(l)}
   const item=l=>{const on=S.lines.includes(l.id);const [a,b]=rangeOf(l);const opts=i=>l.st.map((s,j)=>`<option value="${j}"${j===i?" selected":""}>${esc(s.n)}</option>`).join("");
     return `<div class="ln"><span class="b" style="background:${l.color}"></span><label><input type="checkbox" data-t="${l.id}"${on?" checked":""}><span>${esc(l.disp)} <small>${l.st.length}駅</small></span></label></div>`+(on?`<div class="rng"><select data-r="${l.id}" data-i="0" aria-label="区間の始点">${opts(a)}</select>〜<select data-r="${l.id}" data-i="1" aria-label="区間の終点">${opts(b)}</select></div>`:"")};
   let h="";const mine=S.lines.map(id=>BY[id]);
@@ -580,16 +604,23 @@ $("ovB").addEventListener("change",e=>{const t=e.target;
   if(t.id==="tSel"){S.time=t.value;save();sel=null;render()}});
 
 /* 店の詳細 */
+const SHARE=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+const APP_URL="https://hiromi060927-source.github.io/rosen-de-search/";
+async function sharePlace(p){const g="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+(p.addr||p.la+","+p.lo));
+  const text=`${p.name}（${p.st.n}駅から徒歩${walkOf(p)}分）`;
+  try{if(navigator.share){await navigator.share({title:p.name,text,url:g});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text+"\n"+g);toast("リンクをコピーしました")}catch(e){toast("共有できませんでした")}}
+function toast(m){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}el.textContent=m;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200)}
 function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;openOv("detail",p.name);
   const o=origin();
   $("ovPre").innerHTML=`<div class="dsum"><b>${esc(p.st.n)}駅</b>から${p.eta!=null?"徒歩"+p.eta+"分":"徒歩約"+estMin(p.sd)+"分"}${o?"・"+esc(o.lab)+"から"+fmtD(dist(o,p)):""}${p.addr?"<br>"+esc(p.addr):""}</div>`;
   const isS=S.saved.some(x=>x.id===p.id);
   const g="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.addr&&!p.demo?p.name+" "+p.addr:p.name+" "+p.la+","+p.lo);
   const route=`https://maps.apple.com/?daddr=${p.la},${p.lo}&dirflg=w`;
-  $("ovA").innerHTML=`<div class="acts"><a class="ab pr" href="${esc(route)}" target="_blank" rel="noopener">ルート</a><a class="ab" href="${esc(g)}" target="_blank" rel="noopener">Googleマップ</a><button class="ab" data-sv="${esc(p.id)}" aria-pressed="${isS}">${isS?"保存済み":"保存"}</button></div>`;
+  $("ovA").innerHTML=`<div class="acts"><a class="ab pr" href="${esc(route)}" target="_blank" rel="noopener">ルート</a><a class="ab" href="${esc(g)}" target="_blank" rel="noopener">Google</a><button class="ab" data-sv="${esc(p.id)}" aria-pressed="${isS}">${isS?"保存済み":"保存"}</button><button class="ab sq" data-share="${esc(p.id)}" aria-label="共有">${SHARE}</button></div>`;
   if(p.g||p.demo){const d=whenDate()||new Date();const oa=openAt(p,d);const pr=priceOf(p);const ti=(new Date().getDay()+6)%7;
     const gr=`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}${p.g?"&destination_place_id="+encodeURIComponent(p.id.slice(2)):""}&travelmode=walking`;
-    $("ovA").innerHTML=`<div class="acts"><a class="ab pr" href="${esc(gr)}" target="_blank" rel="noopener">ルート</a>${p.url?`<a class="ab" href="${esc(p.url)}" target="_blank" rel="noopener">Googleマップ</a>`:""}<button class="ab" data-sv="${esc(p.id)}" aria-pressed="${isS}">${isS?"保存済み":"保存"}</button></div>`;
+    $("ovA").innerHTML=`<div class="acts"><a class="ab pr" href="${esc(gr)}" target="_blank" rel="noopener">ルート</a>${p.url?`<a class="ab" href="${esc(p.url)}" target="_blank" rel="noopener">Google</a>`:""}<button class="ab" data-sv="${esc(p.id)}" aria-pressed="${isS}">${isS?"保存済み":"保存"}</button><button class="ab sq" data-share="${esc(p.id)}" aria-label="共有">${SHARE}</button></div>`;
     $("ovB").innerHTML=`${p.photo?`<img class="dph" src="${esc(p.photo)}" alt="">`:""}
       <div class="dl"><span>駅</span><b>${esc(p.st.n)}駅から${p.eta!=null?"徒歩"+p.eta+"分":"徒歩約"+estMin(p.sd)+"分"}</b></div>
       <div class="dl"><span>営業</span><b class="${oa?(oa.open?"okc":"ngc"):""}">${oa?(oa.open?"営業中":"営業時間外")+"・"+esc(oa.txt):"情報なし"}</b></div>
@@ -605,8 +636,14 @@ function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;op
     else $("pdc").innerHTML=`<p class="note">${p.demo?"デモ表示の架空の店舗です。":"写真や営業時間は「Googleマップ」で確認できます。"}</p>`}}
 
 /* リスト */
-function openList(){openOv("list",S.ql+"・"+visible().length+"件");const o=origin();
-  $("ovB").innerHTML=visible().map(p=>`<button class="li" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")||`<div class="empty">見つかりませんでした</div>`}
+function openList(){const v=visible();openOv("list",S.ql+"・"+v.length+"件");
+  const order=stations().map(s=>s.n);const by={};for(const p of v)(by[p.st.n]=by[p.st.n]||[]).push(p);
+  const names=Object.keys(by).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  $("ovPre").innerHTML=`<div class="seg" style="margin:0 16px 4px" role="tablist"><button data-lv="st" aria-pressed="${listMode==="st"}">駅ごと</button><button data-lv="near" aria-pressed="${listMode==="near"}">近い順</button></div>`;
+  $("ovB").innerHTML=!v.length?`<div class="empty">見つかりませんでした</div>`:listMode==="st"
+    ?names.map(n=>`<div class="sth"><b>${esc(n)}駅</b><span>${by[n].length}件</span></div>`+by[n].sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>`<button class="li" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")).join("")
+    :v.map(p=>`<button class="li" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}
+let listMode="st";
 
 /* 保存 */
 function openSaved(){openOv("saved","保存した場所");renderSaved()}
@@ -618,6 +655,7 @@ function openMenu(){openOv("menu","設定");const sts=stations();const onSite=lo
   <div class="lbl">Google Maps のAPIキー（営業時間・価格を出す）</div><input class="inp" id="gIn" value="${esc(S.gkey)}" placeholder="AIza…" autocomplete="off" spellcheck="false">
   <p class="note">入れると、地図と店の情報がGoogleに切り替わり、営業時間・価格・評価・写真が出ます。空にするとAppleの地図に戻ります。</p>
   ${onSite?"":`<div class="lbl">MapKit JS トークン（Apple）</div><input class="inp" id="kIn" value="${esc(S.key)}" placeholder="eyJ…" autocomplete="off" spellcheck="false">`}
+  <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
   <p class="note">${useG?"地図・店の情報：Google マップ":"地図・店の情報・徒歩ルート：Apple Maps"}。駅データ：駅データ.jp。</p>`;
   ovClose=()=>{const k=$("kIn"),g=$("gIn");let re=false;if(k&&k.value.trim()!==S.key){S.key=k.value.trim();re=true}if(g&&g.value.trim()!==S.gkey){S.gkey=g.value.trim();re=true}if(re){save();location.reload()}}}
 
@@ -633,20 +671,24 @@ $("fitBtn").onclick=fitMap;
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="walkBtn")return openWalk();
   const t=TAGS.find(x=>x.l===b.dataset.tag);if(!t)return;if(S.ql===t.l)clearSearch();else doSearch(t.q,t.l)});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)toggleSt(b.dataset.st)});
-$("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();if(e.target.closest("#listBtn"))return openList();const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id);openDetail(c.dataset.id)}});
+$("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();
+  const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id);openDetail(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
   const f=t.closest("[data-f]");if(f){const k=f.dataset.f;S[k]=k==="sort"?f.dataset.v:+f.dataset.v;save();renderWalk();if(!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
+  const lv=t.closest("[data-lv]");if(lv){listMode=lv.dataset.lv;return openList()}
   const li=t.closest(".li");if(li){const id=li.dataset.id;closeOv();pickPin(id);return setTimeout(()=>openDetail(id),60)}
   const sv=t.closest("[data-sv]");if(sv){const id=sv.dataset.sv;const p=(results||[]).find(x=>x.id===id);
     if(S.saved.some(x=>x.id===id))S.saved=S.saved.filter(x=>x.id!==id);
     else if(p)S.saved.unshift({id,name:p.name,st:p.st.n,wm:walkOf(p),addr:p.addr||"",url:p.demo?"":"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+(p.addr||p.la+","+p.lo))});
     save();const on=S.saved.some(x=>x.id===id);sv.setAttribute("aria-pressed",on);sv.textContent=on?"保存済み":"保存";return}
+  const sh=t.closest("[data-share]");if(sh){const p=(results||[]).find(x=>x.id===sh.dataset.share);if(p)sharePlace(p);return}
   const u=t.closest("[data-unsv]");if(u){S.saved=S.saved.filter(x=>x.id!==u.dataset.unsv);save();renderSaved()}});
 
 /* ---------- 起動 ---------- */
 svgBase();render();
+if(FIRST||!S.lines.length)setTimeout(openLines,300);
 const ro=new ResizeObserver(()=>{if(!useMK)vbApply()});ro.observe(svg);
 requestAnimationFrame(fitMap);
 (async()=>{if(await loadG()){await initG();fitMap()}else if(await loadMK()){initMK();fitMap()}render();if(S.q)doSearch(S.q,S.ql)})();
