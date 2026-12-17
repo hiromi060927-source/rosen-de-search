@@ -44,6 +44,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .sb{flex:1;display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:var(--soft);padding:0 6px 0 12px;color:var(--sub);text-align:start}
 .cb{flex:none;height:44px;padding:0 14px;border-radius:12px;background:var(--soft);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;position:relative}
 .cb em{font-style:normal;background:var(--acc);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:999px;text-align:center;padding:0 5px}
+.tseg{flex:none;display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.tseg button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--sub)}
+.tseg button[aria-pressed=true]{background:var(--acc);color:#fff;box-shadow:0 1px 4px #0002}
 .tk{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--sub)}
 .tk[aria-pressed=true]{background:var(--accs);border-color:var(--acc);color:var(--acc)}
 .ch .hi2{opacity:.55;margin-inline-end:2px}
@@ -68,7 +71,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 <div id="app">
 <header>
   <button class="lp" id="lineBtn" aria-label="路線と区間"><span class="dots" id="lpDots"></span><span id="lpTxt"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg></button>
-  <button class="tk" id="teikiBtn" aria-pressed="true">定期区間のみ</button>
+  <div class="tseg" id="teikiBtn" role="group" aria-label="探す範囲"><button data-tk="1">定期内</button><button data-tk="0">全線</button></div>
 </header>
 <div>
   <div class="srow"><button class="sb" id="qBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><b id="qTxt" class="ph">帰り道に何を探す？</b><span class="x" id="qClr" hidden aria-label="検索をやめる"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button><button class="cb" id="condBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>条件<em id="condN" hidden></em></button></div>
@@ -87,7 +90,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .gst{position:relative;width:0;height:0;font:600 12px/1 -apple-system,"Hiragino Sans",sans-serif;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 .gst i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);box-sizing:border-box;width:15px;height:15px;border-radius:50%;background:#fff;border:2.5px solid var(--lc,#2563eb);box-shadow:0 1px 2px #0003;flex:none}
 .gst span{display:none;position:absolute;left:11px;top:0;transform:translateY(-50%)}
-#stage.zin .gst span,.gst.f span{display:inline}
+#stage.zin .gst span,.gst.f span{display:inline}#stage.zin .gst.nl:not(.f) span{display:none}
 .gst.f i{width:21px;height:21px;border-width:3.5px}.gst.f span{left:14px}
 .gpin{width:16px;height:16px;border-radius:50%;background:var(--pin);border:2.5px solid #fff;box-shadow:0 1px 4px #0004;transition:transform .15s}
 .gpin.on{transform:scale(1.35);background:#111}
@@ -117,6 +120,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .gb{display:grid;place-items:center;height:40px;border-radius:12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink);text-decoration:none}
 .gb.pr{background:var(--acc);color:#fff}
 .dm{font-size:12px;color:var(--sub)}
+.ch.on{background:var(--accs);border-color:var(--acc);color:var(--acc)}
+.cc.best::before{content:"いちばん近い";position:absolute;top:-9px;left:14px;font-size:11px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:2px 9px}
+.cc{position:relative}#car{padding-top:12px!important}
 .hasph{grid-template-columns:64px minmax(0,1fr)!important}.hasph .bt{grid-column:1/-1}
 .stl>*{white-space:nowrap;flex:none}.stl .dm{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .cph{align-self:start;width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--soft)}
@@ -573,13 +579,16 @@ function clearSearch(){S.q="";S.ql="";results=null;sel=null;warn="";save();rende
 function renderTop(){
   const ls=S.lines.map(id=>BY[id]);
   $("lpDots").innerHTML=ls.slice(0,4).map(l=>`<i style="background:${l.color}"></i>`).join("");
-  $("lpTxt").textContent=!ls.length?"路線を設定する":ls.length===1?ls[0].disp:ls[0].short+" ほか"+(ls.length-1)+"路線";
+  const lg=(S.legs||[]).filter(g=>BY[g.id]);
+  $("lpTxt").textContent=!ls.length?"定期の区間を登録":lg.length?BY[lg[0].id].st[lg[0].a].n+" → "+BY[lg[lg.length-1].id].st[lg[lg.length-1].b].n:ls.length===1?ls[0].disp:ls[0].short+" ほか"+(ls.length-1)+"路線";
   const has=!!S.ql;$("qTxt").textContent=has?S.ql:"帰り道に何を探す？";$("qTxt").classList.toggle("ph",!has);$("qClr").hidden=!has;
-  $("teikiBtn").setAttribute("aria-pressed",S.teiki);
+  for(const b of $("teikiBtn").children)b.setAttribute("aria-pressed",String(b.dataset.tk==="1"===!!S.teiki));
   const n=condCount();$("condN").hidden=!n;$("condN").textContent=n;
   const CLK=`<svg class="hi2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
   const items=S.hist.length?S.hist.slice(0,10).map(x=>({l:x,h:1})):slot().tags.map(x=>({l:x,h:0}));
-  $("chips").innerHTML=items.map(x=>`<button class="ch" data-hq="${esc(x.l)}" aria-pressed="${S.ql===x.l}">${x.h?CLK:""}${esc(x.l)}</button>`).join("");
+  const act=[];if(S.walk!==5)act.push(["walk",`徒歩${S.walk>=99?"制限なし":S.walk+"分以内"}`]);if(S.budget>0)act.push(["budget",`〜¥${S.budget.toLocaleString()}`]);if(S.wifi)act.push(["wifi","Wi-Fiあり"]);if(!S.teiki)act.push(["teiki","全線で探す"]);
+  $("chips").hidden=!!S.q&&!act.length;
+  $("chips").innerHTML=S.q?act.map(([k,l])=>`<button class="ch on" data-off="${k}">${esc(l)} <span aria-label="外す">✕</span></button>`).join(""):items.map(x=>`<button class="ch" data-hq="${esc(x.l)}" aria-pressed="${S.ql===x.l}">${x.h?CLK:""}${esc(x.l)}</button>`).join("");
   const cnt={};for(const p of (results?visible():[]))cnt[p.st.n]=(cnt[p.st.n]||0)+1;
   $("strip").innerHTML=stations().map(s=>`<button class="sx" style="--lc:${s.lines[0].color}" data-st="${esc(s.n)}" aria-pressed="${!!focusSt&&focusSt.n===s.n}"><i></i><span>${esc(s.n)}</span>${cnt[s.n]?`<em>${cnt[s.n]}</em>`:""}</button>`).join("")||`<div style="padding:6px 6px 2px;font-size:12px;color:var(--sub)">上の「路線を設定する」から、定期の区間を登録してください</div>`;
 }
@@ -630,10 +639,10 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   if(!results){const sl=slot();el.innerHTML=`<div class="msg"><b>${sl.lab}、なにか寄っていく？</b><div class="qk">${sl.tags.map(x=>`<button class="ch" data-tag="${esc(x)}">${esc(x)}</button>`).join("")}</div><span class="sm2">区間の${stations().length}駅から、歩いて行ける場所だけを近い順に出します。</span></div>`;return}
   const f=visible();const o=origin();
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
-  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":"区間ぜんぶ"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
+  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":(S.teiki?"定期内の":"全線の")+stations().length+"駅"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
   if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
-  else h+=`<div id="car">${f.map(p=>`<div class="cc${p.photo?" hasph":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
+  else h+=`<div id="car">${f.map((p,i)=>`<div class="cc${p.photo?" hasph":""}${i===0?" best":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   if(hpUsed&&(results||[]).some(p=>p.hp))h+=`<div class="hpw">${HPC}</div>`;
   el.innerHTML=h;observeCards();setTimeout(stripSync,0);
 }
@@ -706,7 +715,15 @@ function fitMap(all){all=all===true||(all&&all.type==="click");const f=results?v
 function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*.2,p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
 
 function stEl(s){const el=document.createElement("div");el.className="gst"+(focusSt&&focusSt.n===s.n?" f":"");el.style.setProperty("--lc",s.lines[0].color);el.innerHTML=`<i></i><span>${esc(s.n)}</span>`;return el}
-function setZoomIn(on){$("stage").classList.toggle("zin",on)}
+function setZoomIn(on){$("stage").classList.toggle("zin",on);if(on)declutter()}
+function declutter(){if(!gm||!mkSt.length)return;const mj=majorSet();const cnt={};for(const p of visible())cnt[p.st.n]=(cnt[p.st.n]||0)+1;
+  const sel0=sel&&(results||[]).find(x=>x.id===sel);
+  const items=mkSt.map(a=>{let pt;try{pt=gm.convertCoordinateToPointOnPage(a.coordinate)}catch(e){}const n=a.data.st;
+    const pr=(focusSt&&focusSt.n===n?100:0)+(sel0&&sel0.st.n===n?90:0)+(cnt[n]?40+Math.min(cnt[n],9):0)+(mj.has(n)?20:0);return {a,n,pt,pr}}).filter(x=>x.pt);
+  items.sort((x,y)=>y.pr-x.pr);const kept=[];
+  for(const it of items){const w=it.n.length*12.5+14,x0=it.pt.x+10,y0=it.pt.y-10,r={x0,x1:x0+w,y0,y1:y0+20};
+    const hit=kept.some(k=>r.x0<k.x1+4&&r.x1+4>k.x0&&r.y0<k.y1&&r.y1>k.y0)||kept.some(k=>Math.abs(k.px-it.pt.x)<10&&Math.abs(k.py-it.pt.y)<10&&false);
+    const el=it.a.element;if(el)el.classList.toggle("nl",hit);if(!hit)kept.push({...r,px:it.pt.x,py:it.pt.y})}}
 function gClear(arr){for(const o of arr){if(o.setMap)o.setMap(null);else o.map=null}arr.length=0}
 function gBase(){gClear(gLines);gClear(gSt);
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);gLines.push(new google.maps.Polyline({map:gmap,path:l.st.slice(a,b+1).map(s=>({lat:s.la,lng:s.lo})),strokeColor:l.color,strokeOpacity:.85,strokeWeight:4}))}
@@ -953,11 +970,13 @@ $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-nav]");if(
   if(k==="lines")openLines();else if(k==="saved")openSaved();else if(k==="menu")openMenu();navSel(k)});
 $("lineBtn").onclick=()=>{openLines();navSel("lines")};
 $("condBtn").onclick=openWalk;
-$("teikiBtn").onclick=()=>{S.teiki=!S.teiki;save();focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else{render();fitMap()}};
+$("teikiBtn").onclick=e=>{const b=e.target.closest("[data-tk]");if(!b||(b.dataset.tk==="1")===!!S.teiki)return;S.teiki=b.dataset.tk==="1";save();focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else{render();fitMap()}};
 $("qBtn").onclick=e=>{if(e.target.closest("#qClr"))return clearSearch();openSearch()};
 $("fitBtn").onclick=()=>fitMap(true);
 document.querySelector(".vt").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;S.view=b.dataset.view;save();applyView()});
-$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-hq]");if(!b)return;const v=b.dataset.hq;
+$("chips").addEventListener("click",e=>{const o=e.target.closest("[data-off]");
+  if(o){const k=o.dataset.off;if(k==="walk")S.walk=5;if(k==="budget")S.budget=0;if(k==="wifi")S.wifi=false;if(k==="teiki")S.teiki=true;save();focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else render();return}
+  const b=e.target.closest("[data-hq]");if(!b)return;const v=b.dataset.hq;
   if(S.ql===v)return clearSearch();const tg=TAGS.find(x=>x.l===v);tg?doSearch(tg.q,tg.l):doSearch(v)});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)toggleSt(b.dataset.st)});
 $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();
