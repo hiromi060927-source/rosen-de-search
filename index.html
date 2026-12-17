@@ -79,7 +79,10 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 #stage.zin .gst span,.gst.f span{display:inline}
 .gst.f i{width:14px;height:14px;border-width:3.5px}
 .gpin{width:16px;height:16px;border-radius:50%;background:var(--pin);border:2.5px solid #fff;box-shadow:0 1px 4px #0004;transition:transform .15s}
-.gpin.on{transform:scale(1.5);background:#111}
+.gpin.on{transform:scale(1.35);background:#111}
+.pw{position:relative;width:16px;height:16px}
+.pw .gpin{display:block}
+.plab{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;border-radius:999px;padding:4px 10px;font:700 12px/1.2 -apple-system,"Hiragino Sans",sans-serif;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0004}
 </style>
 <div id="stage">
   <div id="map"></div>
@@ -184,6 +187,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .sv a{flex:1;color:var(--ink);text-decoration:none}
 .sv small{display:block;color:var(--sub);font-size:12px}
 .sv button{color:var(--sub);width:36px;height:36px}
+.dev{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}.dev summary{font-size:13px;color:var(--sub);cursor:pointer}
 .empty{color:var(--sub);text-align:center;padding:30px 0;font-size:14px}
 </style>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="pn"><div class="ph2"><h2 id="ovT"></h2><button class="done" id="ovX">閉じる</button></div><div id="ovPre"></div><div class="pb" id="ovB"></div><div id="ovA"></div></div></div>
@@ -465,7 +469,7 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
   h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":"区間ぜんぶ"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
-  if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<br><button class="ch w" id="walkBtn2" style="margin-top:10px">条件を変える</button></div>`;
+  if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
   else h+=`<div id="car">${f.map(p=>`<button class="cc" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}</div>`;
   el.innerHTML=h;observeCards();
 }
@@ -504,8 +508,10 @@ function drawPins(){
   if(useG){gDrawPins();return}
   if(!useMK){svgPins();return}
   gm.removeAnnotations(mkPins);mkPins=[];
-  for(const p of (results?visible():[]))mkPins.push(new mapkit.Annotation(C(p.la,p.lo),()=>{const el=document.createElement("div");el.className="gpin"+(p.id===sel?" on":"");return el},{data:{id:p.id},calloutEnabled:false,title:"",displayPriority:p.id===sel?1000:900}));
+  for(const p of (results?visible():[]))mkPins.push(new mapkit.Annotation(C(p.la,p.lo),()=>pinEl(p),{data:{id:p.id},calloutEnabled:false,title:"",displayPriority:p.id===sel?1000:900,anchorOffset:new DOMPoint(0,0)}));
   gm.addAnnotations(mkPins)}
+function pinEl(p){const el=document.createElement("div");el.className="pw"+(p.id===sel?" on":"");
+  el.innerHTML=`<i class="gpin${p.id===sel?" on":""}"></i>${p.id===sel?`<span class="plab">徒歩${walkOf(p)}分・${esc(p.name)}</span>`:""}`;return el}
 function regionOf(pts){let a=90,b=-90,c=180,d=-180;for(const p of pts){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
   const lat=Math.max(.006,(b-a)*1.25)/.6,lon=Math.max(.006,(d-c)*1.25);return {la:(a+b)/2-lat*.18,lo:(c+d)/2,lat,lon}}
 function fitMap(){const f=results?visible():[];const pts=f.length?f:(focusSt?[focusSt]:stations());if(!pts.length)return;
@@ -522,7 +528,7 @@ function gBase(){gClear(gLines);gClear(gSt);
   for(const s of stations()){const el=stEl(s);
     const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:s.la,lng:s.lo},content:el,zIndex:5,gmpClickable:true});m.addListener("gmp-click",()=>toggleSt(s.n));gSt.push(m)}}
 function gDrawPins(){gClear(gPins);
-  for(const p of (results?visible():[])){const el=document.createElement("div");el.className="gpin"+(p.id===sel?" on":"");
+  for(const p of (results?visible():[])){const el=pinEl(p);
     const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:p.la,lng:p.lo},content:el,zIndex:p.id===sel?100:10,gmpClickable:true});m.addListener("gmp-click",()=>pickPin(p.id));gPins.push(m)}}
 
 /* ---------- 地図（デモ用の簡易描画） ---------- */
@@ -540,7 +546,7 @@ function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.
     h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(f?7:5)*k}" fill="#fff" stroke="${s.lines[0].color}" stroke-width="${f?3.5:2.5}" vector-effect="non-scaling-stroke"/>${big?`<text x="${x+9*k}" y="${y+4*k}" font-size="${12*k}" font-weight="600" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`:""}</g>`}
   top.innerHTML=h;svgPins()}
 function svgPins(){const g=$("sPins");if(!g)return;const [W]=size();const k=V.w/W;
-  g.innerHTML=[...(results?visible():[])].sort((a,b)=>(a.id===sel)-(b.id===sel)).map(p=>`<circle class="pin" data-id="${esc(p.id)}" cx="${px(p.lo)}" cy="${py(p.la)}" r="${(p.id===sel?11:8)*k}" fill="${p.id===sel?"#111":"#ff5a36"}" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`).join("")}
+  g.innerHTML=[...(results?visible():[])].sort((a,b)=>(a.id===sel)-(b.id===sel)).map(p=>`<circle class="pin" data-id="${esc(p.id)}" cx="${px(p.lo)}" cy="${py(p.la)}" r="${(p.id===sel?11:8)*k}" fill="${p.id===sel?"#111":"#ff5a36"}" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>${p.id===sel?`<text x="${px(p.lo)}" y="${py(p.la)-16*k}" text-anchor="middle" font-size="${12*k}" font-weight="700" fill="#fff" stroke="#111" stroke-width="${6*k}" paint-order="stroke" stroke-linejoin="round">徒歩${walkOf(p)}分・${esc(p.name)}</text>`:""}`).join("")}
 function svgFit(pts){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const s of pts){const x=px(s.lo),y=py(s.la);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const [W,H]=size();const w=Math.max(x1-x0,4)*1.25+4,h=(Math.max(y1-y0,4)*1.15+4)/.6;const ww=Math.max(w,h*W/H);V={w:ww,x:(x0+x1)/2-ww/2,y:(y0+y1)/2-ww*H/W*.36};vbApply()}
 function svgZoom(f,cx,cy){const [W]=size();const ux=V.x+cx/W*V.w,uy=V.y+cy/W*V.w;const nw=Math.min(Math.max(V.w*f,1.5),900);V.x=ux-(ux-V.x)*nw/V.w;V.y=uy-(uy-V.y)*nw/V.w;V.w=nw;vbApply()}
@@ -654,10 +660,12 @@ function renderSaved(){$("ovB").innerHTML=S.saved.length?S.saved.map(s=>`<div cl
 /* 設定 */
 function openMenu(){openOv("menu","設定");const sts=stations();const onSite=location.hostname==="hiromi060927-source.github.io";
   $("ovB").innerHTML=`<div class="lbl">現在地が使えないときの基準の駅</div><select class="inp" id="baseSel"><option value="">区間の最初の駅</option>${sts.map(s=>`<option${s.n===S.base?" selected":""}>${esc(s.n)}</option>`).join("")}</select>
-  <div class="lbl">Google Maps のAPIキー（営業時間・価格を出す）</div><input class="inp" id="gIn" value="${esc(S.gkey)}" placeholder="AIza…" autocomplete="off" spellcheck="false">
+  <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
+  <details class="dev"><summary>開発者向けの設定</summary>
+  <div class="lbl">Google Maps のAPIキー</div><input class="inp" id="gIn" value="${esc(S.gkey)}" placeholder="AIza…" autocomplete="off" spellcheck="false">
   <p class="note">入れると、地図と店の情報がGoogleに切り替わり、営業時間・価格・評価・写真が出ます。空にするとAppleの地図に戻ります。</p>
   ${onSite?"":`<div class="lbl">MapKit JS トークン（Apple）</div><input class="inp" id="kIn" value="${esc(S.key)}" placeholder="eyJ…" autocomplete="off" spellcheck="false">`}
-  <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
+  </details>
   <p class="note">${useG?"地図・店の情報：Google マップ":"地図・店の情報・徒歩ルート：Apple Maps"}。駅データ：駅データ.jp。</p>`;
   ovClose=()=>{const k=$("kIn"),g=$("gIn");let re=false;if(k&&k.value.trim()!==S.key){S.key=k.value.trim();re=true}if(g&&g.value.trim()!==S.gkey){S.gkey=g.value.trim();re=true}if(re){save();location.reload()}}}
 
@@ -674,6 +682,8 @@ $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
   const t=TAGS.find(x=>x.l===b.dataset.tag);if(!t)return;if(S.ql===t.l)clearSearch();else doSearch(t.q,t.l)});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)toggleSt(b.dataset.st)});
 $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();
+  const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
+  if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
   const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id);openDetail(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
