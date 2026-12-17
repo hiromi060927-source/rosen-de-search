@@ -111,7 +111,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .cnt b{color:var(--acc)}
 .sh .sp{flex:1}
 .lb{background:var(--bg);border-radius:999px;padding:0 14px;height:32px;font-size:12px;font-weight:700;box-shadow:0 2px 10px #0002;flex:none}
-#sheet.cmpm{top:34%;display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0002;pointer-events:auto;padding-top:10px}
+#sheet.cmpm{top:50%;transition:top .25s}#sheet.cmpm.tall{top:12%}#sheet.cmpm.low{top:calc(100% - 150px)}
+.grab{display:block;width:100%;height:18px;margin-top:-8px;flex:none}.grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0}
+#sheet.cmpm{display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0002;pointer-events:auto;padding-top:10px}
 #sheet.cmpm .sh{margin:0 12px 6px;flex:none}.sh.sc .cnt{background:none;box-shadow:none;padding:0}
 #cmp{flex:1;overflow-y:auto;padding:0 12px 12px;-webkit-overflow-scrolling:touch}
 .tseg.sm{padding:2px}.tseg.sm button{height:28px;padding:0 10px;font-size:12px}
@@ -238,6 +240,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .rs button.end{font-weight:800}
 .rn{margin:8px 0 0;font-size:11px;color:var(--sub)}
 .rdw{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);margin-top:4px}.rdw .rok{margin-top:0}
+.ovf{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.ovf .rok{margin-top:0}
 .radd{width:100%;height:52px;border-radius:16px;border:1.5px dashed var(--line);font-size:15px;font-weight:700;color:var(--acc);margin:4px 0 8px}
 .rhero{font-size:24px;font-weight:800;line-height:1.35;margin:8px 0 18px}
 .ra{margin-bottom:8px}.rio{position:relative;margin-bottom:8px}.rio .inp{height:52px;padding-left:40px;font-size:17px;font-weight:600}
@@ -335,7 +338,15 @@ function slot(){const h=new Date().getHours();
   if(h<22&&h>=17)return {lab:"帰り道に",tags:["ラーメン","居酒屋","ジム","銭湯・サウナ"]};
   return {lab:"夜の寄り道に",tags:["コンビニ","ラーメン","銭湯・サウナ"]}}
 const ALIAS={"マクド":"マクドナルド","マック":"マクドナルド","スタバ":"スターバックス","ミスド":"ミスタードーナツ","ケンタ":"ケンタッキー","サイゼ":"サイゼリヤ","ドンキ":"ドン・キホーテ","ココイチ":"CoCo壱番屋","王将":"餃子の王将","セブン":"セブン-イレブン","ファミマ":"ファミリーマート"};
-const BRANDS={"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ":["コメダ"],"コメダ珈琲":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"エニタイムフィットネス":["エニタイム"],"エニタイム":["エニタイム"],"chocozap":["chocozap","チョコザップ"],"チョコザップ":["chocozap","チョコザップ"],"ロフト":["ロフト","loft"],"ハンズ":["ハンズ","hands"],"東急ハンズ":["ハンズ","hands"],"ニトリ":["ニトリ","nitori"],"gu":["gu","ジーユー"],"ジーユー":["gu","ジーユー"],"無印":["無印良品","muji"],"3coins":["3coins","スリーコインズ"],"スリーコインズ":["3coins","スリーコインズ"],"セリア":["セリア","seria"],"キャンドゥ":["キャンドゥ","cando"],"ビックカメラ":["ビックカメラ","bic"],"ヨドバシ":["ヨドバシ","yodobashi"],"成城石井":["成城石井"],"カルディ":["カルディ","kaldi"],"業務スーパー":["業務スーパー"],"ブックオフ":["ブックオフ","bookoff"],"蔦屋":["蔦屋","tsutaya"],"tsutaya":["蔦屋","tsutaya"],"ツタヤ":["蔦屋","tsutaya"],"ジュンク堂":["ジュンク堂"],"紀伊國屋":["紀伊國屋","紀伊国屋"],"マツキヨ":["マツモトキヨシ","マツキヨ"],"マツモトキヨシ":["マツモトキヨシ"],"スギ薬局":["スギ薬局"],"ココカラファイン":["ココカラファイン"],"ラウンドワン":["ラウンドワン","round1"],"ゴンチャ":["ゴンチャ","gongcha"],"サンマルク":["サンマルク"],"ベローチェ":["ベローチェ"],"ルノアール":["ルノアール"],"大戸屋":["大戸屋"],"やよい軒":["やよい軒"],"日高屋":["日高屋"],"びっくりドンキー":["びっくりドンキー"],"ミスド":["ミスタードーナツ"]};
+const BRANDS={"ライフフィット":["ライフフィット","life fit","lifefit"],"エニタイム":["エニタイム","anytime fitness","anytime"],"エニタイムフィットネス":["エニタイム","anytime fitness","anytime"],
+  "チョコザップ":["チョコザップ","chocozap","choco zap"],"カーブス":["カーブス","curves"],"ジョイフィット":["ジョイフィット","joyfit"],"コナミスポーツ":["コナミスポーツ","konami"],"ゴールドジム":["ゴールドジム","gold's gym","golds gym"],
+  "ファストジム":["ファストジム","fastgym","fast gym"],"ルネサンス":["ルネサンス","renaissance"],"ティップネス":["ティップネス","tipness"],"セントラルスポーツ":["セントラルスポーツ","central"],
+  "ドトール":["ドトール","doutor"],"タリーズ":["タリーズ","tully"],"コメダ":["コメダ","komeda"],"サンマルク":["サンマルク","st.marc"],"ユニクロ":["ユニクロ","uniqlo"],"gu":["gu","ジーユー"],"無印":["無印","muji"],"無印良品":["無印","muji"],
+  "ダイソー":["ダイソー","daiso"],"セリア":["セリア","seria"],"キャンドゥ":["キャンドゥ","can do","cando"],"ドンキ":["ドン・キホーテ","ドンキ","don quijote"],"ドン・キホーテ":["ドン・キホーテ","ドンキ","don quijote"],
+  "鳥貴族":["鳥貴族","torikizoku"],"串カツ田中":["串カツ田中"],"磯丸水産":["磯丸水産"],"餃子の王将":["王将"],"王将":["王将"],"日高屋":["日高屋"],"一蘭":["一蘭","ichiran"],"天下一品":["天下一品"],"丸亀製麺":["丸亀製麺","marugame"],
+  "モスバーガー":["モスバーガー","mos burger"],"モス":["モスバーガー","mos burger"],"ケンタッキー":["ケンタッキー","kfc","kentucky"],"ミスタードーナツ":["ミスタードーナツ","mister donut"],"サイゼリヤ":["サイゼリヤ","saizeriya"],"ガスト":["ガスト","gusto"],
+  "まんだらけ":["まんだらけ"],"ブックオフ":["ブックオフ","bookoff","book off"],"ヨドバシ":["ヨドバシ","yodobashi"],"ビックカメラ":["ビックカメラ","bic camera"],"ロフト":["ロフト","loft"],"東急ハンズ":["ハンズ","hands"],"ハンズ":["ハンズ","hands"],
+"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ":["コメダ"],"コメダ珈琲":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"エニタイムフィットネス":["エニタイム"],"エニタイム":["エニタイム"],"chocozap":["chocozap","チョコザップ"],"チョコザップ":["chocozap","チョコザップ"],"ロフト":["ロフト","loft"],"ハンズ":["ハンズ","hands"],"東急ハンズ":["ハンズ","hands"],"ニトリ":["ニトリ","nitori"],"gu":["gu","ジーユー"],"ジーユー":["gu","ジーユー"],"無印":["無印良品","muji"],"3coins":["3coins","スリーコインズ"],"スリーコインズ":["3coins","スリーコインズ"],"セリア":["セリア","seria"],"キャンドゥ":["キャンドゥ","cando"],"ビックカメラ":["ビックカメラ","bic"],"ヨドバシ":["ヨドバシ","yodobashi"],"成城石井":["成城石井"],"カルディ":["カルディ","kaldi"],"業務スーパー":["業務スーパー"],"ブックオフ":["ブックオフ","bookoff"],"蔦屋":["蔦屋","tsutaya"],"tsutaya":["蔦屋","tsutaya"],"ツタヤ":["蔦屋","tsutaya"],"ジュンク堂":["ジュンク堂"],"紀伊國屋":["紀伊國屋","紀伊国屋"],"マツキヨ":["マツモトキヨシ","マツキヨ"],"マツモトキヨシ":["マツモトキヨシ"],"スギ薬局":["スギ薬局"],"ココカラファイン":["ココカラファイン"],"ラウンドワン":["ラウンドワン","round1"],"ゴンチャ":["ゴンチャ","gongcha"],"サンマルク":["サンマルク"],"ベローチェ":["ベローチェ"],"ルノアール":["ルノアール"],"大戸屋":["大戸屋"],"やよい軒":["やよい軒"],"日高屋":["日高屋"],"びっくりドンキー":["びっくりドンキー"],"ミスド":["ミスタードーナツ"]};
 const GENERIC=new Set(["カフェ","喫茶店","ランチ","ディナー","ラーメン","うどん","そば","蕎麦","牛丼","定食","焼肉","焼き鳥","焼鳥","寿司","すし","居酒屋","バー","レストラン","ハンバーガー","パン屋","ベーカリー","ケーキ","スイーツ","コンビニ","スーパー","ドラッグストア","薬局","病院","歯医者","クリニック","美容院","美容室","ジム","銭湯","サウナ","温泉","本屋","書店","100均","雑貨","服","古着","コインランドリー","ATM","郵便局","図書館","公園","映画館","カラオケ","ネットカフェ","漫画喫茶","コワーキング"]);
 const SUGGEST=["カフェ","ランチ","ラーメン","居酒屋","ジム","銭湯","コンビニ","マクド","スタバ","すき家","吉野家","コメダ","ドラッグストア","本屋","パン屋","100均"];
 const CATJA={Cafe:"カフェ",Restaurant:"飲食店",Bakery:"パン屋",Brewery:"ブルワリー",Winery:"ワイナリー",Nightlife:"バー・居酒屋",FoodMarket:"スーパー",Store:"ショップ",Pharmacy:"薬局",FitnessCenter:"ジム",Hospital:"病院",Laundry:"ランドリー",Library:"図書館",Bank:"銀行",ATM:"ATM",MovieTheater:"映画館",Museum:"美術館",Park:"公園",Hotel:"ホテル",PostOffice:"郵便局",Spa:"スパ",Beauty:"美容"};
@@ -391,7 +402,12 @@ function walkOf(p){return p.eta!=null?p.eta:estMin(p.sd)}
 function visible(){const o=origin();
   const d=useMK&&!useG?null:whenDate();
   let base=results||[];
-  if(freeTerm){const k=NZ(freeTerm);const hit=base.filter(p=>NZ(p.name).includes(k)||(p.hp&&NZ(p.hp.kw).includes(k)));if(hit.length&&hit.length>=base.length*.3)base=hit}
+  if(freeTerm&&base.length){const k=NZ(freeTerm);const hit=base.filter(p=>NZ(p.name).includes(k));
+    if(hit.length&&hit.length>=Math.min(3,base.length*.2))base=hit;          // 店名に入っている＝固有名詞
+    else{const hd=brandHead(base);if(hd)base=base.filter(p=>headOf(p.name)===hd||NZ(p.name).includes(hd))}}   // 英字表記のチェーンなど
+  if(catRule&&base.length){const top=base.filter(p=>p.rk===0&&p.cat);const c={};for(const p of top)c[p.cat]=(c[p.cat]||0)+1;
+    const dom=new Set(Object.keys(c).filter(k=>c[k]>=Math.max(2,top.length*.25)));const ws=catRule.map(NZ);
+    if(dom.size)base=base.filter(p=>p.hpOK||p.demo||ws.some(w=>NZ(p.name).includes(w))||dom.has(p.cat))}
   const f=base.filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
     .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!(S.budget&&!(p.pr&&(p.pr.hi!=null?p.pr.hi:p.pr.lo)<=S.budget))
       &&!(hasData()&&S.minRate&&!(p.rating>=S.minRate))&&!(S.wifi&&p.wifi!==true)&&!(useG&&S.power&&p.rev&&!p.power));
@@ -419,8 +435,8 @@ function mkSearch(term,c,r,cats){return new Promise(res=>{
   try{if(mapkit.Search.RegionPriority)opt.regionPriority=mapkit.Search.RegionPriority.Required}catch(e){}
   if(cats){try{const list=cats.map(k=>mapkit.PointOfInterestCategory[k]).filter(Boolean);if(list.length)opt.pointOfInterestFilter=mapkit.PointOfInterestFilter.including(list)}catch(e){}}
   let s;try{s=new mapkit.Search(opt)}catch(e){return res({err:1})}
-  s.search(term,(err,data)=>{if(err)return res({err:1});res({places:(data&&data.places||[]).map(p=>{const k=p.coordinate;
-    return {id:"a:"+p.name+k.latitude.toFixed(5)+","+k.longitude.toFixed(5),pid:p.id||"",name:p.name||"名称不明",cat:p.pointOfInterestCategory||"",type:CATJA[p.pointOfInterestCategory]||"",
+  s.search(term,(err,data)=>{if(err)return res({err:1});res({places:(data&&data.places||[]).map((p,i)=>{const k=p.coordinate;
+    return {rk:i,fc:!!opt.pointOfInterestFilter,id:"a:"+p.name+k.latitude.toFixed(5)+","+k.longitude.toFixed(5),pid:p.id||"",name:p.name||"名称不明",cat:p.pointOfInterestCategory||"",type:CATJA[p.pointOfInterestCategory]||"",
       addr:(p.formattedAddress||"").replace(/〒\d{3}-\d{4}\s*/g,"").replace(/^日本[、,]?\s*/,"").replace(/[、,]?\s*日本$/,"").trim(),la:k.latitude,lo:k.longitude,raw:p}})})},{region:reg})})}
 const cache=new Map();
 /* 端末に結果を覚えておく（12時間）。同じ検索は通信なしで一瞬で出る */
@@ -429,7 +445,7 @@ let pcT=0;function pcSave(){clearTimeout(pcT);pcT=setTimeout(()=>{const ks=Objec
 function pget(k){const v=PC[k];return v&&Date.now()-v.t<TTL?v.v:null}
 function pset(k,v){PC[k]={t:Date.now(),v};pcSave()}
 const strip=list=>list.map(p=>{const o={...p};delete o.raw;delete o.st;delete o.sd;delete o.eta;delete o.od;delete o.oa;delete o.pr;return o});
-async function searchReal(term,cats,sts,onAdd,silent){
+async function searchReal(term,cats,sts,onAdd,silent,conc){
   const rr=S.walk*80+80;
   const groups=[];for(const s of sts){const g=groups.find(g=>dist(g.m[0],s)<900);if(g)g.m.push(s);else groups.push({m:[s]})}
   for(const g of groups){g.c={la:g.m.reduce((a,s)=>a+s.la,0)/g.m.length,lo:g.m.reduce((a,s)=>a+s.lo,0)/g.m.length};g.r=Math.max(...g.m.map(s=>dist(g.c,s)))+rr}
@@ -440,7 +456,7 @@ async function searchReal(term,cats,sts,onAdd,silent){
     if(!list){const r=await mkSearch(term,g.c,g.r,cats);if(r.err)errs++;else{list=r.places;cache.set(ck,list);pset(ck,strip(list))}}
     if(silent)return;
     for(const p of list||[])all.set(p.id,p);++n;if(onAdd)onAdd(list||[])};
-  const qd=[...groups];await Promise.all(Array.from({length:8},async()=>{while(qd.length)await run(qd.shift())}));
+  const qd=[...groups];await Promise.all(Array.from({length:conc||8},async()=>{while(qd.length)await run(qd.shift())}));
   if(silent)return [];
   warn=errs?"一部の駅を検索できませんでした。少し待ってからもう一度お試しください。":"";
   return [...all.values()]}
@@ -527,9 +543,15 @@ const SYN={"居酒屋":["居酒屋","焼き鳥","酒場","立ち飲み"],"カフ
   "本屋":["書店","本屋"],"古着":["古着","古着屋"],"ジム":["ジム","フィットネス"],"銭湯 サウナ":["銭湯","サウナ","スーパー銭湯"],"漫画喫茶":["漫画喫茶","ネットカフェ"],
   "うどん":["うどん","そば"],"そば":["そば","うどん"],"中華":["中華料理","餃子"],"カレー":["カレー"],"スイーツ":["スイーツ","ケーキ"],"定食":["定食","食堂"],"牛丼":["牛丼"],
   "ハンバーガー":["ハンバーガー","バーガー"],"ドラッグストア":["ドラッグストア","薬局"],"スーパー":["スーパー","スーパーマーケット"],"100均":["100円ショップ","ダイソー"]};
-let freeTerm=null;
+let freeTerm=null,hpP=null,catRule=null;
+/* 店名の「支店名を除いた部分」 例：LIFE FIT 十三店 → lifefit */
+function headOf(n){let tk=String(n||"").normalize("NFKC").toLowerCase().split(/[\s・\-–—|｜()（）【】]+/).filter(Boolean);
+  if(tk.length>1&&/(店|駅前|駅|前|ビル|号館|支店|本店|口)$|^\d/.test(tk[tk.length-1]))tk=tk.slice(0,-1);return tk.join("")}
+/* 各駅の検索でいちばん上に来た店の大半が同じ名前なら、その名前のチェーンを探している */
+function brandHead(list){const top=list.filter(p=>p.rk!=null&&p.rk<=1);if(top.length<2)return null;const c={};for(const p of top){const h=headOf(p.name);if(h.length>=2)c[h]=(c[h]||0)+1}
+  let best=null,n=0;for(const h in c)if(c[h]>n){n=c[h];best=h}return n>=2&&n>=top.length*.5?best:null}
 function refine(term,tag,list){
-  if(tag&&tag.cats)list=list.filter(p=>!p.cat||tag.cats.includes(p.cat));
+  if(tag&&tag.cats){const syn=SYN[tag.q]||[tag.q];list=list.filter(p=>p.fc||p.hpOK||(p.cat&&tag.cats.includes(p.cat))||syn.some(w=>NZ(p.name).includes(NZ(w))))}
   const keys=(tag&&tag.names)||BRANDS[term]||BRANDS[NZ(term)];
   if(keys)return list.filter(p=>keys.some(k=>hasKey(p.name,k)));
   return list
@@ -588,14 +610,16 @@ async function doSearch(q,label){
       if(okG?estMin(bd)>walk:bd/80>walk)continue;
       results.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(my!==runId)return;if(results.length)busy=false;render();if(!fitted&&results.length>=3){fitted=true;fitMap()}})};
+  catRule=!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?(SYN[label]||SYN[term]||[term]):null;
   freeTerm=!tag&&!GENERIC.has(term)&&!SYN[term]&&!term.includes(" ")&&!BRANDS[term]&&!BRANDS[NZ(term)]?term:null;
   const vars=(tag&&tag.names)||BRANDS[term]?[term]:(SYN[label]||SYN[term]||[term]);
   if(okG)await searchGoogle(term,tag,sts,add);
-  else if(ok){const jobs=[];for(const v of vars){jobs.push([v,tag&&tag.cats||null]);if(tag&&tag.cats)jobs.push([v,null])}
-    let k=0;for(const [v,c] of jobs){await searchReal(v,c,sts,list=>{add(list)});k++;prog=Math.min(.9,k/jobs.length);if(my!==runId)return}}
+  else if(ok){hpP=searchHP(term,tag,sts);const jobs=[];for(const v of vars){jobs.push([v,tag&&tag.cats||null]);if(tag&&tag.cats)jobs.push([v,null])}
+    await searchReal(jobs[0][0],jobs[0][1],sts,list=>{add(list)});prog=.5;if(my!==runId)return;
+    let k=0;await Promise.all(jobs.slice(1).map(([v,c])=>searchReal(v,c,sts,list=>{add(list)},false,3).then(()=>{k++;prog=.5+.4*k/Math.max(1,jobs.length-1)})));if(my!==runId)return}
   else add(searchDemo(label,sts));
   if(my!==runId)return;
-  if(ok){prog=.95;render();const hs=await searchHP(term,tag,sts);if(my!==runId)return;
+  if(ok){prog=.95;render();const hs=await (hpP||searchHP(term,tag,sts));hpP=null;if(my!==runId)return;
     if(hs.length){hpUsed=true;const fresh=[];const free=!!freeTerm;
       for(const h of hs){const m=results.find(x=>!x.hp&&sameShop(x,h));
         if(m){m.hp=h.hp;m.price=h.price;m.wifi=h.wifi;if(!m.photo)m.photo=h.photo;if(!m.type)m.type=h.type}
@@ -697,7 +721,7 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   else if(cmp)h+=`<div id="cmp">${cmpHTML(f)}</div>`;
   else h+=`<div id="car">${f.map((p,i)=>`<div class="cc${p.photo?" hasph":""}${i===0?" best":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   if(hpUsed&&(results||[]).some(p=>p.hp))h+=`<div class="hpw">${HPC}</div>`;
-  el.classList.toggle("cmpm",cmp&&f.length>0);el.innerHTML=h;observeCards();setTimeout(stripSync,0);
+  el.classList.toggle("cmpm",cmp&&f.length>0);if(cmp&&f.length)h=`<button class="grab" id="grab" aria-label="一覧の高さを変える"></button>`+h;el.innerHTML=h;observeCards();setTimeout(stripSync,0);
 }
 let laCard=null;
 function cardLook(id){if(laCard){try{laCard.v.destroy()}catch(e){}if(laCard.box)laCard.box.innerHTML=laCard.keep;laCard=null}
@@ -764,9 +788,9 @@ function fitMap(all){all=all===true||(all&&all.type==="click");const f=results?v
   const pts=all?(f.length?f:stations()):nearPts();if(!pts.length)return;
   if(svgOn())return svgFit(pts);
   if(useG){if(pts.length===1){gmap.setCenter({lat:pts[0].la,lng:pts[0].lo});gmap.setZoom(16)}else{const b=new google.maps.LatLngBounds();for(const p of pts)b.extend({lat:p.la,lng:p.lo});gmap.fitBounds(b,{top:30,left:30,right:60,bottom:200})}return}
-  if(useMK){const r=regionOf(pts);let la=r.la,sp=r.lat;if(cmpOn()){sp=r.lat*3.4;la=r.la+r.lat*.62-sp/2}gm.setRegionAnimated(new mapkit.CoordinateRegion(C(la,r.lo),new mapkit.CoordinateSpan(sp,r.lon)))}else svgFit(pts)}
+  if(useMK){const r=regionOf(pts);let la=r.la,sp=r.lat;if(cmpOn()){sp=r.lat*2.4;la=r.la+r.lat*.62-sp/2}gm.setRegionAnimated(new mapkit.CoordinateRegion(C(la,r.lo),new mapkit.CoordinateSpan(sp,r.lon)))}else svgFit(pts)}
 function cmpOn(){return $("sheet").classList.contains("cmpm")}
-function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*(cmpOn()?.33:.2),p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
+function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*(cmpOn()?.25:.2),p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
 
 function stEl(s){const el=document.createElement("div");el.className="gst"+(focusSt&&focusSt.n===s.n?" f":"");el.style.setProperty("--lc",s.lines[0].color);el.innerHTML=`<i></i><span>${esc(s.n)}</span>`;return el}
 function setZoomIn(on){$("stage").classList.toggle("zin",on);if(on)declutter()}
@@ -825,7 +849,8 @@ function toggleSt(n){focusSt=focusSt&&focusSt.n===n?null:stations().find(s=>s.n=
 /* ---------- シート ---------- */
 let ovKind="",pdView=null,laView=null,ovClose=null,ovFav="";
 const ovFavId=()=>ovFav;
-function openOv(kind,title){ovKind=kind;$("ovT").textContent=title;$("ovPre").innerHTML="";$("ovA").innerHTML="";$("ov").classList.add("on")}
+const FOOT={search:"この言葉で探す",walk:"決定して探す",menu:"決定",fav:"決定"};
+function openOv(kind,title){ovKind=kind;$("ovT").textContent=title;$("ovPre").innerHTML="";$("ovA").innerHTML=FOOT[kind]?`<div class="ovf"><button class="rok" id="ovGo">${FOOT[kind]}</button></div>`:"";$("ov").classList.add("on")}
 function closeOv(){if(!$("ov").classList.contains("on"))return;$("ov").classList.remove("on");navSel("search");
   for(const v of [pdView,laView])if(v){try{v.destroy()}catch(e){}}pdView=laView=null;const f=ovClose;ovClose=null;if(f)f()}
 $("ovX").onclick=closeOv;$("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeOv()});
@@ -841,6 +866,7 @@ function renderSearch(){const f=$("qIn").value.trim();const h=S.hist.filter(x=>!
     (sg.length?`<div class="lbl">よく探されるもの</div><div class="chips">${sg.map(x=>`<button class="ch" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")}
 $("ovPre").addEventListener("input",e=>{if(e.target.id==="qIn")renderSearch()});
 $("ovPre").addEventListener("submit",e=>{e.preventDefault();const v=$("qIn").value.trim();if(v){const t=TAGS.find(x=>x.l===v);t?doSearch(t.q,t.l):doSearch(v)}});
+$("ovA").addEventListener("click",e=>{if(!e.target.closest("#ovGo"))return;if(ovKind==="search"){const v=$("qIn").value.trim();if(!v){$("qIn").focus();return toast("探したいものを入れてください")}const t=TAGS.find(x=>x.l===v);return t?doSearch(t.q,t.l):doSearch(v)}closeOv()});
 
 /* 徒歩・並び順 */
 function openWalk(){openOv("walk","条件");const t0=S.teiki;ovClose=()=>{if(S.teiki!==t0){focusSt=null;drawBase();if(S.q)return doSearch(S.q,S.ql)}
@@ -851,7 +877,7 @@ function renderWalk(){const dis=!hasData();
   <div class="lbl">価格帯（1人あたり）</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}
   <div class="lbl">設備</div><div class="seg"><button data-tg="wifi" aria-pressed="${!!S.wifi}">Wi-Fiあり</button></div>
   <p class="note" style="margin-top:6px">価格帯・Wi-Fi・営業時間は、ホットペッパーに載っている飲食店だけ分かります。条件を付けると、情報のある店だけが出ます。</p>
-  <div class="lbl">範囲</div>${seg("teiki",[[1,"定期区間のみ"],[0,"路線全体"]])}
+
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
   <p class="note">${useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。営業時間や価格は、各店の「詳細」からGoogleで確認できます。":"デモ表示です。"}</p>
   ${condCount()?`<button class="reset" id="condReset">条件をリセット</button>`:""}`}
@@ -1038,6 +1064,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
   const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
   if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
   const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();if(e.target.closest(".gb"))return;
+  if(e.target.closest("#grab")){const s=$("sheet");const st=s.classList.contains("tall")?"mid":s.classList.contains("low")?"tall":"low";s.classList.toggle("tall",st==="tall");s.classList.toggle("low",st==="low");return}
   const md=e.target.closest("[data-mode]");if(md){S.mode=md.dataset.mode;save();render();return}
   const dr=e.target.closest("[data-dir]");if(dr){S.dir=dr.dataset.dir;save();render();return}
   const mo=e.target.closest("[data-more]");if(mo){openSt.add(mo.dataset.more);render();return}
