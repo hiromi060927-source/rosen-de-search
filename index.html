@@ -341,8 +341,7 @@ function loadMK(){
       mapkit.addEventListener("error",e=>{mkErr="地図の認証に失敗しました（"+(e.status||"エラー")+"）";fin(false)});
       mapkit.init({authorizationCallback:d=>d(S.key),language:"ja"});fin(true)}catch(e){mkErr=String(e);fin(false)}};
     const sc=document.createElement("script");
-    sc.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";sc.crossOrigin="anonymous";sc.async=true;
-    sc.dataset.callback="__rosenMK";sc.dataset.libraries="services,full-map,look-around,user-location";
+    sc.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";sc.crossOrigin="anonymous";sc.async=true;sc.onload=()=>window.__rosenMK();
     sc.onerror=()=>{mkErr="デモ表示中（店舗は架空）";fin(false)};
     document.head.appendChild(sc);setTimeout(()=>{if(!window.mapkit){mkErr=mkErr||"デモ表示中（店舗は架空）";fin(false)}},9000)});
   return mkReady}
