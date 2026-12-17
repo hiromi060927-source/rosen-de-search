@@ -82,6 +82,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 #stage.lv{background:light-dark(#fbfaf7,#121416)}
 #svgmap{touch-action:none;user-select:none;-webkit-user-select:none;display:block}
 .fit{position:absolute;right:12px;top:12px;z-index:3;width:40px;height:40px;border-radius:12px;background:var(--bg);box-shadow:0 2px 10px #0002;display:grid;place-items:center}
+.demo.go{white-space:normal;max-width:none;right:76px;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;font-size:13px}.demo.go a{display:grid;place-items:center;height:40px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;text-decoration:none;font-size:14px}
 .demo{position:absolute;left:12px;top:12px;z-index:3;max-width:calc(100% - 76px);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--sub);box-shadow:0 2px 10px #0002;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gst{position:relative;width:0;height:0;font:600 12px/1 -apple-system,"Hiragino Sans",sans-serif;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 .gst i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);box-sizing:border-box;width:15px;height:15px;border-radius:50%;background:#fff;border:2.5px solid var(--lc,#2563eb);box-shadow:0 1px 2px #0003;flex:none}
@@ -213,6 +214,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .rs button.on{background:var(--bg);color:var(--ink);border:1px solid transparent;text-decoration:none;box-shadow:inset 3px 0 0 var(--lc)}
 .rs button.end{font-weight:800}
 .rn{margin:8px 0 0;font-size:11px;color:var(--sub)}
+.rdw{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);margin-top:4px}.rdw .rok{margin-top:0}
 .radd{width:100%;height:52px;border-radius:16px;border:1.5px dashed var(--line);font-size:15px;font-weight:700;color:var(--acc);margin:4px 0 8px}
 .rhero{font-size:24px;font-weight:800;line-height:1.35;margin:8px 0 18px}
 .ra{margin-bottom:8px}.rio{position:relative;margin-bottom:8px}.rio .inp{height:52px;padding-left:40px;font-size:17px;font-weight:600}
@@ -841,6 +843,7 @@ function renderRoute(){
     <div class="rio"><span class="d2"></span><input class="inp" id="rTo" placeholder="降りる駅" value="${esc(RT.to)}" autocomplete="off"></div>
     <div id="rSug"></div><div id="rPrev"></div></div>`}
   else h+=`<button class="radd" id="rAdd">＋ 区間を追加</button>`;
+  if(S.legs.length&&!RT.add)h+=`<div class="rdw"><button class="rok" id="rDone">決定してお店を探す</button></div>`;
   if(S.legs.length)h+=`<p class="note">特急・急行などの止まる駅は、阪急の神戸線・宝塚線・京都線だけ入っています（2025年2月改正時点）。ほかの路線は、止まらない駅をタップで外してください。</p>`;
   $("ovB").innerHTML=h;if(RT.add){rPreview();const f=$(RT.from?"rTo":"rFrom");if(f&&!RT.to)setTimeout(()=>f.focus(),50)}}
 function rSuggest(inp){const q=NZ(inp.value);const box=$("rSug");if(!q){box.innerHTML="";return}
@@ -863,6 +866,7 @@ $("ovB").addEventListener("click",e=>{if(ovKind!=="lines")return;const t=e.targe
   const rs=t.closest("[data-rs]");if(rs){const [k,n]=rs.dataset.rs.split("|");RT[k==="rFrom"?"from":"to"]=n;renderRoute();if(k==="rFrom"&&!RT.to)$("rTo").focus();return}
   const rp=t.closest("[data-rp]");if(rp){rSel=+rp.dataset.rp;rPreview();return}
   if(t.closest("#rOk")&&rPlan){S.legs.push(...rPlan.map(g=>({...g})));rKey="";RT={from:"",to:"",add:false};syncLegs();renderRoute();toast("区間を登録しました");return}
+  if(t.closest("#rDone")){closeOv();return}
   if(t.closest("#rAdd")){RT.add=true;renderRoute();return}
   const dl=t.closest("[data-dleg]");if(dl){S.legs.splice(+dl.dataset.dleg,1);if(!S.legs.length)RT.add=true;syncLegs();renderRoute();return}
   const kd=t.closest("[data-kind]");if(kd){const [i,k]=kd.dataset.kind.split("|");const g=S.legs[+i];g.kind=k;const l=BY[g.id];
@@ -938,7 +942,8 @@ function openMenu(){openOv("menu","設定");navSel("menu");const sts=stations();
 
 /* ---------- まとめて描画 ---------- */
 function render(){renderTop();renderSheet();
-  const d=$("demo");d.hidden=useMK||useG||S.view==="line";if(!useMK)d.textContent=mkErr||(S.key?"地図を読み込み中…":"デモ表示中（店舗は架空）");
+  const d=$("demo");const site=location.hostname==="hiromi060927-source.github.io";d.hidden=useMK||useG||(site&&S.view==="line");
+  if(!useMK){if(site)d.textContent=mkErr||"地図を読み込み中…";else{d.classList.add("go");d.innerHTML=`ここはお試し表示です（店は架空）<a href="${APP_URL}" target="_blank" rel="noopener">本物のアプリを開く ›</a>`}}
   drawPins()}
 
 /* ---------- イベント ---------- */
