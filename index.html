@@ -319,7 +319,7 @@ const TAGS=[
   {l:"カフェ",q:"カフェ",cats:["Cafe"]},
   {l:"ランチ",q:"ランチ",cats:["Restaurant"]},
   {l:"ラーメン",q:"ラーメン",cats:["Restaurant"]},
-  {l:"居酒屋",q:"居酒屋",cats:["Restaurant","Nightlife"]},
+  {l:"居酒屋",q:"居酒屋",cats:["Restaurant","Nightlife","Brewery","Winery","FoodMarket"]},
   {l:"ジム",q:"ジム",cats:["FitnessCenter"]},
   {l:"銭湯・サウナ",q:"銭湯 サウナ",names:["湯","サウナ","温泉","スパ","spa"]},
   {l:"コンビニ",q:"コンビニ",names:["セブン","ファミリーマート","ローソン","ミニストップ","デイリーヤマザキ","ポプラ","newdays","アンスリー"]},
@@ -390,7 +390,9 @@ function origin(){const sts=stations();if(focusSt)return {...focusSt,lab:focusSt
 function walkOf(p){return p.eta!=null?p.eta:estMin(p.sd)}
 function visible(){const o=origin();
   const d=useMK&&!useG?null:whenDate();
-  const f=(results||[]).filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
+  let base=results||[];
+  if(freeTerm){const k=NZ(freeTerm);const hit=base.filter(p=>NZ(p.name).includes(k)||(p.hp&&NZ(p.hp.kw).includes(k)));if(hit.length&&hit.length>=base.length*.3)base=hit}
+  const f=base.filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
     .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!(S.budget&&!(p.pr&&(p.pr.hi!=null?p.pr.hi:p.pr.lo)<=S.budget))
       &&!(hasData()&&S.minRate&&!(p.rating>=S.minRate))&&!(S.wifi&&p.wifi!==true)&&!(useG&&S.power&&p.rev&&!p.power));
   f.sort(S.sort==="station"?(a,b)=>walkOf(a)-walkOf(b):(a,b)=>a.od-b.od);return f}
@@ -437,7 +439,7 @@ async function searchReal(term,cats,sts,onAdd,silent){
     if(!list){const pv=pget(ck);if(pv){list=pv.map(x=>({...x}));cache.set(ck,list)}}
     if(!list){const r=await mkSearch(term,g.c,g.r,cats);if(r.err)errs++;else{list=r.places;cache.set(ck,list);pset(ck,strip(list))}}
     if(silent)return;
-    for(const p of list||[])all.set(p.id,p);prog=++n/groups.length;if(onAdd)onAdd(list||[])};
+    for(const p of list||[])all.set(p.id,p);++n;if(onAdd)onAdd(list||[])};
   const qd=[...groups];await Promise.all(Array.from({length:8},async()=>{while(qd.length)await run(qd.shift())}));
   if(silent)return [];
   warn=errs?"一部の駅を検索できませんでした。少し待ってからもう一度お試しください。":"";
@@ -520,12 +522,17 @@ function searchDemo(label,sts){const out=[];
 function hasKey(name,k){const kk=String(k).normalize("NFKC").toLowerCase();
   if(/^[a-z0-9' ]+$/.test(kk)){const n=String(name).normalize("NFKC").toLowerCase();return new RegExp("(^|[^a-z])"+kk.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z])").test(n)}
   return NZ(name).includes(NZ(k))}
+const SYN={"居酒屋":["居酒屋","焼き鳥","酒場","立ち飲み"],"カフェ":["カフェ","喫茶店","コーヒー"],"ランチ":["ランチ","定食","食堂"],"ラーメン":["ラーメン","つけ麺"],
+  "焼肉":["焼肉","ホルモン"],"焼き鳥":["焼き鳥","焼鳥"],"焼鳥":["焼鳥","焼き鳥"],"寿司":["寿司","回転寿司"],"パン屋":["パン屋","ベーカリー"],"バー":["バー","ダイニングバー"],
+  "本屋":["書店","本屋"],"古着":["古着","古着屋"],"ジム":["ジム","フィットネス"],"銭湯 サウナ":["銭湯","サウナ","スーパー銭湯"],"漫画喫茶":["漫画喫茶","ネットカフェ"],
+  "うどん":["うどん","そば"],"そば":["そば","うどん"],"中華":["中華料理","餃子"],"カレー":["カレー"],"スイーツ":["スイーツ","ケーキ"],"定食":["定食","食堂"],"牛丼":["牛丼"],
+  "ハンバーガー":["ハンバーガー","バーガー"],"ドラッグストア":["ドラッグストア","薬局"],"スーパー":["スーパー","スーパーマーケット"],"100均":["100円ショップ","ダイソー"]};
+let freeTerm=null;
 function refine(term,tag,list){
   if(tag&&tag.cats)list=list.filter(p=>!p.cat||tag.cats.includes(p.cat));
   const keys=(tag&&tag.names)||BRANDS[term]||BRANDS[NZ(term)];
   if(keys)return list.filter(p=>keys.some(k=>hasKey(p.name,k)));
-  if(tag||GENERIC.has(term)||term.includes(" "))return list;
-  return list.filter(p=>p.hpOK||NZ(p.name).includes(NZ(term)))
+  return list
 }
 
 /* ---------- ホットペッパー グルメ（飲食店の営業時間・予算・Wi-Fi） ---------- */
@@ -548,10 +555,12 @@ function hpShop(s){const g=s.genre||{};
   return {id:"h:"+s.id,name:s.name,la:+s.lat,lo:+s.lng,addr:s.address||"",cat:HPCAT[g.code]||"Restaurant",type:g.name||"",
     photo:s.photo&&s.photo.mobile&&s.photo.mobile.l||"",price:hpBudget(s.budget&&s.budget.name),wifi:s.wifi==="あり"?true:s.wifi==="なし"?false:null,
     hp:{open:s.open||"",hrs:hpHours(s.open),close:s.close||"",url:s.urls&&s.urls.pc||"",kw:[s.name,g.name,g.catch,s.sub_genre&&s.sub_genre.name,s.catch].join(" ")}}}
-async function searchHP(term,tag,sts){const pl=hpPlan(term,tag);if(!pl)return [];const r=hpRange(S.walk);const out=new Map();const q=[...sts];
+let hpFail=0;
+async function searchHP(term,tag,sts){const pl=hpPlan(term,tag);if(!pl)return [];hpFail=0;let tried=0;const r=hpRange(S.walk);const out=new Map();const q=[...sts];
   await Promise.all(Array.from({length:6},async()=>{while(q.length){const s=q.shift();const ck="h|"+JSON.stringify(pl)+"|"+s.la.toFixed(3)+","+s.lo.toFixed(3)+"|"+r;let list=pget(ck);
-    if(!list){const raw=await hpGet({...pl,lat:s.la,lng:s.lo,range:r});if(!raw)continue;list=raw.map(hpShop);pset(ck,list)}
+    if(!list){tried++;const raw=await hpGet({...pl,lat:s.la,lng:s.lo,range:r});if(!raw){hpFail++;continue}list=raw.map(hpShop);pset(ck,list)}
     for(const p of list)out.set(p.id,{...p})}}));
+  if(tried&&hpFail===tried)warn="ホットペッパーの情報を取得できませんでした（営業時間・価格帯は出ません）";
   return [...out.values()]}
 function sameShop(a,b){const x=NZ(a.name),y=NZ(b.name);const s=x.length<y.length?x:y,l=x.length<y.length?y:x;return dist(a,b)<150&&s.length>=2&&l.includes(s.slice(0,Math.min(4,s.length)))}
 function hpTags(p){let h="";if(p.hp&&p.hp.hrs)h+=`<span class="tg">🕐 ${esc(p.hp.hrs)}</span>`;else if(p.hp)h+=`<span class="tg na">営業時間は詳細で</span>`;
@@ -579,10 +588,15 @@ async function doSearch(q,label){
       if(okG?estMin(bd)>walk:bd/80>walk)continue;
       results.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(my!==runId)return;if(results.length)busy=false;render();if(!fitted&&results.length>=3){fitted=true;fitMap()}})};
-  if(okG)await searchGoogle(term,tag,sts,add);else if(ok)await searchReal(term,tag&&tag.cats,sts,add);else add(searchDemo(label,sts));
+  freeTerm=!tag&&!GENERIC.has(term)&&!SYN[term]&&!term.includes(" ")&&!BRANDS[term]&&!BRANDS[NZ(term)]?term:null;
+  const vars=(tag&&tag.names)||BRANDS[term]?[term]:(SYN[label]||SYN[term]||[term]);
+  if(okG)await searchGoogle(term,tag,sts,add);
+  else if(ok){const jobs=[];for(const v of vars){jobs.push([v,tag&&tag.cats||null]);if(tag&&tag.cats)jobs.push([v,null])}
+    let k=0;for(const [v,c] of jobs){await searchReal(v,c,sts,list=>{add(list)});k++;prog=Math.min(.9,k/jobs.length);if(my!==runId)return}}
+  else add(searchDemo(label,sts));
   if(my!==runId)return;
   if(ok){prog=.95;render();const hs=await searchHP(term,tag,sts);if(my!==runId)return;
-    if(hs.length){hpUsed=true;const fresh=[];const free=!tag&&!GENERIC.has(term)&&!term.includes(" ")&&!BRANDS[term]&&!BRANDS[NZ(term)];
+    if(hs.length){hpUsed=true;const fresh=[];const free=!!freeTerm;
       for(const h of hs){const m=results.find(x=>!x.hp&&sameShop(x,h));
         if(m){m.hp=h.hp;m.price=h.price;m.wifi=h.wifi;if(!m.photo)m.photo=h.photo;if(!m.type)m.type=h.type}
         else{if(free&&!NZ(h.hp.kw).includes(NZ(term)))continue;h.hpOK=true;fresh.push(h)}}
