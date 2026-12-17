@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>路線DEサーチ</title>
 <meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://cdn.apple-mapkit.com" crossorigin>
+<link rel="preconnect" href="https://api.apple-mapkit.com" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.apple-mapkit.com">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="路線DE">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -26,7 +29,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100%;max-width:720px;margin:0 auto;position:relative}
+#app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;height:100%;max-width:720px;margin:0 auto;position:relative}
 header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) 12px 6px}
 .lp{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 4px;font-weight:700;font-size:16px;flex:1;text-align:start}
 .lp .dots{display:flex}
@@ -36,7 +39,13 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .lp svg{flex:none;color:var(--sub)}
 .ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink);flex:none}
 .ib:active{background:var(--soft)}
-.sb{margin:0 12px;display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:var(--soft);padding:0 6px 0 12px;color:var(--sub);width:calc(100% - 24px);text-align:start}
+.srow{display:flex;gap:8px;margin:0 12px}
+.sb{flex:1;display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:var(--soft);padding:0 6px 0 12px;color:var(--sub);text-align:start}
+.cb{flex:none;height:44px;padding:0 14px;border-radius:12px;background:var(--soft);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;position:relative}
+.cb em{font-style:normal;background:var(--acc);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:999px;text-align:center;padding:0 5px}
+.tk{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--sub)}
+.tk[aria-pressed=true]{background:var(--accs);border-color:var(--acc);color:var(--acc)}
+.ch .hi2{opacity:.55;margin-inline-end:2px}
 .sb b{flex:1;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb b.ph{color:var(--sub);font-weight:500}
 .sb .x{width:32px;height:32px;display:grid;place-items:center;color:var(--sub)}
@@ -58,11 +67,10 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 <div id="app">
 <header>
   <button class="lp" id="lineBtn" aria-label="路線と区間"><span class="dots" id="lpDots"></span><span id="lpTxt"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg></button>
-  <button class="ib" id="savedBtn" aria-label="保存した場所"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
-  <button class="ib" id="menuBtn" aria-label="設定"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+  <button class="tk" id="teikiBtn" aria-pressed="true">定期区間のみ</button>
 </header>
 <div>
-  <button class="sb" id="qBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><b id="qTxt" class="ph">帰り道に何を探す？</b><span class="x" id="qClr" hidden aria-label="検索をやめる"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button>
+  <div class="srow"><button class="sb" id="qBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><b id="qTxt" class="ph">帰り道に何を探す？</b><span class="x" id="qClr" hidden aria-label="検索をやめる"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span></button><button class="cb" id="condBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>条件<em id="condN" hidden></em></button></div>
   <div class="row scroll" id="chips"></div>
 </div>
 <div class="strip scroll" id="strip"></div>
@@ -70,6 +78,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 <style>
 #stage{position:relative;overflow:hidden;background:var(--map)}
 #map,#svgmap{position:absolute;inset:0;width:100%;height:100%}
+#stage.lv{background:light-dark(#fbfaf7,#121416)}
 #svgmap{touch-action:none;user-select:none;-webkit-user-select:none;display:block}
 .fit{position:absolute;right:12px;top:12px;z-index:3;width:40px;height:40px;border-radius:12px;background:var(--bg);box-shadow:0 2px 10px #0002;display:grid;place-items:center}
 .demo{position:absolute;left:12px;top:12px;z-index:3;max-width:calc(100% - 76px);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--sub);box-shadow:0 2px 10px #0002;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -88,6 +97,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
   <div id="map"></div>
   <svg id="svgmap" aria-label="地図"></svg>
   <div class="demo" id="demo" hidden></div>
+  <div class="vt" role="group" aria-label="表示"><button data-view="map" aria-pressed="true">地図</button><button data-view="line" aria-pressed="false">路線図</button></div>
   <button class="fit" id="fitBtn" aria-label="全体を表示"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <style>
 #sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;padding-bottom:max(10px,env(safe-area-inset-bottom));pointer-events:none}
@@ -100,6 +110,20 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 #car::-webkit-scrollbar{display:none}
 .cc{flex:0 0 min(90%,420px);scroll-snap-align:center;background:var(--bg);border-radius:18px;box-shadow:0 8px 28px #0000002a;padding:12px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;text-align:start;border:2px solid transparent}
 .cc.on{border-color:var(--acc)}
+.cc,.li{position:relative;cursor:pointer}
+.hb{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;--hc:var(--pin)}
+.hb svg path{fill:none;stroke:var(--sub);stroke-width:2}
+.hb[aria-pressed=true] svg path{fill:var(--hc);stroke:var(--hc)}
+.cc .mn,.li .mn{padding-inline-end:34px}
+.memo{margin-top:6px;font-size:12px;border-inline-start:3px solid var(--hc);padding:2px 8px;background:var(--soft);border-radius:0 6px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.fpin{width:22px;height:22px;display:grid;place-items:center;filter:drop-shadow(0 1px 2px #0005)}
+.fpin svg path{fill:var(--hc,#ff5a36);stroke:#fff;stroke-width:2}
+.vt{position:absolute;right:12px;top:60px;z-index:3;display:flex;flex-direction:column;background:var(--bg);border-radius:12px;box-shadow:0 2px 10px #0002;overflow:hidden}
+.vt button{height:34px;padding:0 10px;font-size:12px;font-weight:700;color:var(--sub)}
+.vt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .th{width:76px;height:76px;border-radius:12px;background:var(--accs);color:var(--acc);display:grid;place-items:center;overflow:hidden;position:relative}
 .th img{width:100%;height:100%;object-fit:cover}
 .th>div{position:absolute;inset:0}
@@ -131,6 +155,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 </style>
   <div id="sheet"></div>
 </div>
+<div id="navslot"></div>
 </div>
 
 <style>
@@ -152,6 +177,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:10px;padding:3px;gap:3px}
 .seg button{height:34px;border-radius:8px;font-size:14px;font-weight:600;color:var(--sub)}
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.seg.off{opacity:.45}
+.lk{font-weight:600;font-size:11px;color:var(--sub);background:var(--soft);border-radius:6px;padding:1px 6px;margin-inline-start:6px}
+.reset{margin-top:16px;color:var(--sub);font-weight:700;font-size:14px;padding:8px 0}
 .note{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.6}
 .ln{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .ln .b{width:4px;height:22px;border-radius:2px;flex:none}
@@ -168,7 +196,9 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .ab[aria-pressed=true]{background:var(--accs);color:var(--acc)}
 .ab.sq{flex:0 0 44px}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:40}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast{bottom:calc(70px + env(safe-area-inset-bottom))!important;display:flex;align-items:center;gap:10px;white-space:nowrap}
+#toast button{color:#5eead4;font-weight:700;font-size:13px}
 .dsum{padding:0 16px 10px;font-size:13px;color:var(--sub)}
 .dsum b{color:var(--ink)}
 #pdc{min-height:260px}
@@ -186,9 +216,22 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .sv{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sv a{flex:1;color:var(--ink);text-decoration:none}
 .sv small{display:block;color:var(--sub);font-size:12px}
-.sv button{color:var(--sub);width:36px;height:36px}
+.sv button{color:var(--sub);min-width:36px;height:36px;font-size:13px}
+.cdot{width:10px;height:10px;border-radius:50%;flex:none}
 .dev{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}.dev summary{font-size:13px;color:var(--sub);cursor:pointer}
 .empty{color:var(--sub);text-align:center;padding:30px 0;font-size:14px}
+</style>
+<nav id="nav">
+  <button data-nav="search" aria-current="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>探す</button>
+  <button data-nav="lines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h4"/></svg>定期区間</button>
+  <button data-nav="saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>保存</button>
+  <button data-nav="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
+</nav>
+<style>
+#nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding:2px 0 max(4px,env(safe-area-inset-bottom));background:var(--bg);position:relative;z-index:25;max-width:720px;margin:0 auto;width:100%}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;font-weight:600;color:var(--sub);min-height:50px;justify-content:center}
+#nav button[aria-current=true]{color:var(--acc)}
+#ov{bottom:calc(55px + env(safe-area-inset-bottom))!important}
 </style>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="pn"><div class="ph2"><h2 id="ovT"></h2><button class="done" id="ovX">閉じる</button></div><div id="ovPre"></div><div class="pb" id="ovB"></div><div id="ovA"></div></div></div>
 
@@ -241,7 +284,7 @@ const $=id=>document.getElementById(id);
 const NZ=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-‐－―'’]/g,"");
 const KEY="rosen:v1";
 let FIRST=false;
-let S={lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,base:"",saved:[],q:"",ql:""};
+let S={lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,teiki:true,view:"map",base:"",saved:[],q:"",ql:""};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v);else FIRST=true}catch(e){FIRST=true}
 if(!S.key&&location.hostname==="hiromi060927-source.github.io")S.key="eyJraWQiOiJWQzNBWTRMTVRXIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJQQktKNlhVSFpKIiwiaWF0IjoxNzk3MzM0NjE0LCJvcmlnaW4iOiJoaXJvbWkwNjA5Mjctc291cmNlLmdpdGh1Yi5pbyIsInNjb3BlIjoibWFwa2l0X2pzIn0.mZLnpbTRT3ULQBVhWOz7UpdvS3jUn3TeFTwTRF8imcGWfpfi8CoMVYiZlbkZVbMWtDFSxpbQyZWH4Gh9D_haTQ";
 S.lines=S.lines.filter(id=>BY[id]);
@@ -252,7 +295,7 @@ const rad=d=>d*Math.PI/180;
 function dist(a,b){const dLa=rad(b.la-a.la),dLo=rad(b.lo-a.lo);const h=Math.sin(dLa/2)**2+Math.cos(rad(a.la))*Math.cos(rad(b.la))*Math.sin(dLo/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
 const fmtD=m=>m<1000?Math.round(m/10)*10+"m":(m/1000).toFixed(1)+"km";
 const estMin=m=>Math.max(1,Math.round(m*1.3/80));
-function rangeOf(l){const r=S.rng[l.id];const n=l.st.length;let a=0,b=n-1;if(r){a=Math.max(0,Math.min(n-1,r[0]));b=Math.max(0,Math.min(n-1,r[1]))}return a<=b?[a,b]:[b,a]}
+function rangeOf(l){if(!S.teiki)return [0,l.st.length-1];const r=S.rng[l.id];const n=l.st.length;let a=0,b=n-1;if(r){a=Math.max(0,Math.min(n-1,r[0]));b=Math.max(0,Math.min(n-1,r[1]))}return a<=b?[a,b]:[b,a]}
 function stations(){const out=[];
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);
     for(const s of l.st.slice(a,b+1)){const o=out.find(v=>v.n===s.n&&dist(v,s)<800);if(o){if(!o.lines.includes(l))o.lines.push(l)}else out.push({n:s.n,la:s.la,lo:s.lo,lines:[l]})}}
@@ -261,7 +304,7 @@ function majorSet(){const m=new Set();for(const id of S.lines){const l=BY[id];co
   for(const s of stations())if(s.lines.length>1||MAJOR.has(s.n))m.add(s.n);if(focusSt)m.add(focusSt.n);return m}
 
 /* ---------- 営業時間・価格（Google のデータ） ---------- */
-const TIMES=[["any","指定なし"],["now","今 開いている"],["12:00","12:00"],["17:00","17:00"],["18:00","18:00"],["19:00","19:00"],["20:00","20:00"],["21:00","21:00"],["22:00","22:00"],["23:00","23:00"]];
+const TIMES=[["any","指定なし"],["now","今営業中"],["21:00","21時以降OK"],["12:00","12:00"],["17:00","17:00"],["18:00","18:00"],["19:00","19:00"],["20:00","20:00"],["21:00","21:00"],["22:00","22:00"],["23:00","23:00"]];
 function whenDate(){if(S.time==="any")return null;const d=new Date();if(S.time==="now")return d;const [h,m]=S.time.split(":").map(Number);d.setHours(h,m,0,0);return d}
 const hm=x=>{const h=Math.floor(x/60)%24,m=x%60;return h+":"+String(m).padStart(2,"0")};
 function openAt(p,d){const ps=p.hours&&p.hours.periods;if(!ps||!ps.length)return null;
@@ -312,18 +355,28 @@ function mkSearch(term,c,r,cats){return new Promise(res=>{
   if(cats){try{const list=cats.map(k=>mapkit.PointOfInterestCategory[k]).filter(Boolean);if(list.length)opt.pointOfInterestFilter=mapkit.PointOfInterestFilter.including(list)}catch(e){}}
   let s;try{s=new mapkit.Search(opt)}catch(e){return res({err:1})}
   s.search(term,(err,data)=>{if(err)return res({err:1});res({places:(data&&data.places||[]).map(p=>{const k=p.coordinate;
-    return {id:"a:"+p.name+k.latitude.toFixed(5)+","+k.longitude.toFixed(5),name:p.name||"名称不明",cat:p.pointOfInterestCategory||"",type:CATJA[p.pointOfInterestCategory]||"",
+    return {id:"a:"+p.name+k.latitude.toFixed(5)+","+k.longitude.toFixed(5),pid:p.id||"",name:p.name||"名称不明",cat:p.pointOfInterestCategory||"",type:CATJA[p.pointOfInterestCategory]||"",
       addr:(p.formattedAddress||"").replace(/〒\d{3}-\d{4}\s*/g,"").replace(/^日本[、,]?\s*/,"").replace(/[、,]?\s*日本$/,"").trim(),la:k.latitude,lo:k.longitude,raw:p}})})},{region:reg})})}
 const cache=new Map();
-async function searchReal(term,cats,sts,onAdd){
+/* 端末に結果を覚えておく（12時間）。同じ検索は通信なしで一瞬で出る */
+const PK="rosen:cache:v1",TTL=12*3600e3;let PC={};try{PC=JSON.parse(localStorage.getItem(PK)||"{}")}catch(e){PC={}}
+let pcT=0;function pcSave(){clearTimeout(pcT);pcT=setTimeout(()=>{const ks=Object.keys(PC).sort((a,b)=>PC[b].t-PC[a].t);for(const k of ks.slice(250))delete PC[k];try{localStorage.setItem(PK,JSON.stringify(PC))}catch(e){PC={};try{localStorage.removeItem(PK)}catch(x){}}},400)}
+function pget(k){const v=PC[k];return v&&Date.now()-v.t<TTL?v.v:null}
+function pset(k,v){PC[k]={t:Date.now(),v};pcSave()}
+const strip=list=>list.map(p=>{const o={...p};delete o.raw;delete o.st;delete o.sd;delete o.eta;delete o.od;delete o.oa;delete o.pr;return o});
+async function searchReal(term,cats,sts,onAdd,silent){
   const rr=S.walk*80+80;
   const groups=[];for(const s of sts){const g=groups.find(g=>dist(g.m[0],s)<900);if(g)g.m.push(s);else groups.push({m:[s]})}
   for(const g of groups){g.c={la:g.m.reduce((a,s)=>a+s.la,0)/g.m.length,lo:g.m.reduce((a,s)=>a+s.lo,0)/g.m.length};g.r=Math.max(...g.m.map(s=>dist(g.c,s)))+rr}
   const all=new Map();let n=0,errs=0;
-  const run=async g=>{const ck=term+"|"+(cats||[]).join()+"|"+g.c.la.toFixed(4)+","+g.c.lo.toFixed(4)+"|"+Math.round(g.r);let list=cache.get(ck);
-    if(!list){const r=await mkSearch(term,g.c,g.r,cats);if(r.err)errs++;else{list=r.places;cache.set(ck,list)}}
+  const o=origin();if(o)groups.sort((a,b)=>dist(a.c,o)-dist(b.c,o));   // 近い駅から先に
+  const run=async g=>{const ck="a|"+term+"|"+(cats||[]).join()+"|"+g.c.la.toFixed(3)+","+g.c.lo.toFixed(3)+"|"+Math.round(g.r/50);let list=cache.get(ck);
+    if(!list){const pv=pget(ck);if(pv){list=pv.map(x=>({...x}));cache.set(ck,list)}}
+    if(!list){const r=await mkSearch(term,g.c,g.r,cats);if(r.err)errs++;else{list=r.places;cache.set(ck,list);pset(ck,strip(list))}}
+    if(silent)return;
     for(const p of list||[])all.set(p.id,p);prog=++n/groups.length;if(onAdd)onAdd(list||[])};
-  const qd=[...groups];await Promise.all(Array.from({length:5},async()=>{while(qd.length)await run(qd.shift())}));
+  const qd=[...groups];await Promise.all(Array.from({length:8},async()=>{while(qd.length)await run(qd.shift())}));
+  if(silent)return [];
   warn=errs?"一部の駅を検索できませんでした。少し待ってからもう一度お試しください。":"";
   return [...all.values()]}
 /* 実際の徒歩ルートの時間（Apple の経路検索）。駅ごとにまとめて問い合わせる */
@@ -331,10 +384,12 @@ function mkEta(from,dests){return new Promise(res=>{try{const d=new mapkit.Direc
   d.eta({origin:C(from.la,from.lo),destinations:dests.map(p=>C(p.la,p.lo)),transportType:mapkit.Directions.Transport.Walking},(err,data)=>{
     if(err||!data||!data.etas)return res(null);res(data.etas.map(e=>e&&e.expectedTravelTime!=null?Math.max(1,Math.ceil(e.expectedTravelTime/60)):null))})}catch(e){res(null)}})}
 async function etaAll(list){
+  for(const p of list){const v=pget("e|"+p.id+"|"+p.st.n);if(v!=null)p.eta=v}
+  list=list.filter(p=>p.eta==null);if(!list.length)return;
   const by=new Map();for(const p of list){if(!by.has(p.st.n))by.set(p.st.n,{st:p.st,ps:[]});by.get(p.st.n).ps.push(p)}
   const jobs=[];for(const {st,ps} of by.values())for(let i=0;i<ps.length;i+=10)jobs.push({st,ps:ps.slice(i,i+10)});
-  const run=async j=>{const r=await mkEta(j.st,j.ps);if(r)j.ps.forEach((p,i)=>{if(r[i]!=null)p.eta=r[i]})};
-  await Promise.all(Array.from({length:5},async()=>{while(jobs.length)await run(jobs.shift())}))}
+  const run=async j=>{const r=await mkEta(j.st,j.ps);if(r)j.ps.forEach((p,i)=>{if(r[i]!=null){p.eta=r[i];pset("e|"+p.id+"|"+p.st.n,r[i])}})};
+  await Promise.all(Array.from({length:8},async()=>{while(jobs.length)await run(jobs.shift())}))}
 
 /* ---------- Google（地図・店・営業時間・価格） ---------- */
 let gReady=null,gmap=null,useG=false,gLines=[],gSt=[],gPins=[];
@@ -356,7 +411,7 @@ async function initG(){
   try{if(google.maps.ColorScheme)opt.colorScheme=dark?google.maps.ColorScheme.DARK:google.maps.ColorScheme.LIGHT}catch(e){}
   gmap=new Map($("map"),opt);
   gmap.addListener("zoom_changed",()=>setZoomIn(gmap.getZoom()>=14));
-  useG=true;$("svgmap").style.display="none";$("map").style.display="block";drawBase();drawPins()}
+  useG=true;applyView()}
 const GF=["id","displayName","formattedAddress","location","regularOpeningHours","priceLevel","priceRange","rating","userRatingCount","primaryTypeDisplayName","googleMapsURI","businessStatus","photos"];
 const GTYPE={"カフェ":"cafe","ランチ":"restaurant","ラーメン":"ramen_restaurant","ジム":"gym","コンビニ":"convenience_store"};
 const money=m=>{if(!m)return null;const u=m.units!=null?Number(m.units):null;return isFinite(u)?u:null};
@@ -438,13 +493,17 @@ function renderTop(){
   $("lpDots").innerHTML=ls.slice(0,4).map(l=>`<i style="background:${l.color}"></i>`).join("");
   $("lpTxt").textContent=!ls.length?"路線を設定する":ls.length===1?ls[0].disp:ls[0].short+" ほか"+(ls.length-1)+"路線";
   const has=!!S.ql;$("qTxt").textContent=has?S.ql:"帰り道に何を探す？";$("qTxt").classList.toggle("ph",!has);$("qClr").hidden=!has;
-  const cond=["徒歩"+S.walk+"分"];if(useG){if(S.time==="now")cond.push("営業中");else if(S.time!=="any")cond.push(S.time+"営業");if(S.budget)cond.push("〜"+yen(S.budget))}
-  $("chips").innerHTML=`<button class="ch w" id="walkBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${esc(cond.join("・"))}</button>`+
-    (()=>{const sl=slot().tags;return [...TAGS].sort((a,b)=>(sl.includes(a.l)?sl.indexOf(a.l):99)-(sl.includes(b.l)?sl.indexOf(b.l):99))})().map(t=>`<button class="ch" data-tag="${esc(t.l)}" aria-pressed="${S.ql===t.l}">${esc(t.l)}</button>`).join("");
+  $("teikiBtn").setAttribute("aria-pressed",S.teiki);
+  const n=condCount();$("condN").hidden=!n;$("condN").textContent=n;
+  const CLK=`<svg class="hi2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+  const items=S.hist.length?S.hist.slice(0,10).map(x=>({l:x,h:1})):slot().tags.map(x=>({l:x,h:0}));
+  $("chips").innerHTML=items.map(x=>`<button class="ch" data-hq="${esc(x.l)}" aria-pressed="${S.ql===x.l}">${x.h?CLK:""}${esc(x.l)}</button>`).join("");
   const cnt={};for(const p of (results?visible():[]))cnt[p.st.n]=(cnt[p.st.n]||0)+1;
   $("strip").innerHTML=stations().map(s=>`<button class="sx" style="--lc:${s.lines[0].color}" data-st="${esc(s.n)}" aria-pressed="${!!focusSt&&focusSt.n===s.n}"><i></i><span>${esc(s.n)}</span>${cnt[s.n]?`<em>${cnt[s.n]}</em>`:""}</button>`).join("")||`<div style="padding:6px 6px 2px;font-size:12px;color:var(--sub)">上の「路線を設定する」から、定期の区間を登録してください</div>`;
 }
 function visibleAll(){return (results||[])}
+const hasData=()=>useG||!useMK;
+function condCount(){return (S.walk!==5)+(hasData()&&S.time!=="any")+(hasData()&&S.budget>0)+(!S.teiki)}
 
 /* ---------- 下のカード ---------- */
 const ICON={Cafe:"M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9h2a2 2 0 0 1 0 4h-2M4 21h14",Restaurant:"M7 3v8m-2-8v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8",Nightlife:"M7 3h10l-5 7zM12 10v9M8 21h8",FitnessCenter:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12",Bakery:"M4 14c0-4 4-7 8-7s8 3 8 7v4H4z"};
@@ -459,7 +518,25 @@ function infoTags(p){const d=whenDate()||new Date();const oa=p.oa||openAt(p,d);l
   if(!p.g&&!p.demo&&p.type)h+=`<span class="tg">${esc(p.type)}</span>`;
   if(!p.g&&!p.demo)h+=`<span class="tg na">営業時間は「詳細」で</span>`;
   return h}
-function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅</span>${walkTxt(p)}</div><div class="tgs">${infoTags(p)}</div></div>`}
+const COLORS=[["","既定"],["#ec4899","ピンク"],["#f97316","オレンジ"],["#3b82f6","青"],["#22c55e","緑"],["#8b5cf6","紫"]];
+const favOf=id=>S.saved.find(x=>x.id===id);
+const HEART=`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
+function favBtn(p){const f=favOf(p.id);return `<button class="hb" data-fav="${esc(p.id)}" aria-pressed="${!!f}" aria-label="${f?"保存を外す":"保存する"}" style="${f&&f.color?"--hc:"+f.color:""}">${HEART}</button>`}
+function memoOf(p){const f=favOf(p.id);return f&&f.memo?`<div class="memo" style="--hc:${f.color||"var(--pin)"}">${esc(f.memo)}</div>`:""}
+function toggleFav(id){const p=(results||[]).find(x=>x.id===id);
+  if(favOf(id)){S.saved=S.saved.filter(x=>x.id!==id);save();refreshFav(id);toast("保存を外しました");return}
+  if(!p)return;
+  S.saved.unshift({id,name:p.name,st:p.st.n,wm:walkOf(p),addr:p.addr||"",la:p.la,lo:p.lo,color:"",memo:"",url:p.demo?"":"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+(p.addr||p.la+","+p.lo))});
+  save();refreshFav(id);toast("保存しました","メモ・色を追加",()=>openFavEdit(id))}
+function refreshFav(id){const f=favOf(id);for(const b of document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`)){b.setAttribute("aria-pressed",!!f);b.style.cssText=f&&f.color?"--hc:"+f.color:""}
+  for(const b of document.querySelectorAll(`[data-sv="${CSS.escape(id)}"]`)){b.setAttribute("aria-pressed",!!f);b.textContent=f?"保存済み":"保存"}
+  drawPins()}
+function openFavEdit(id){const f=favOf(id);if(!f)return;openOv("fav",f.name);ovFav=id;navSel("saved");
+  $("ovB").innerHTML=`<div class="lbl">色</div><div class="sw">${COLORS.map(([c,l])=>`<button data-col="${c}" aria-label="${l}" aria-pressed="${(f.color||"")===c}" style="--c:${c||"var(--pin)"}"></button>`).join("")}</div>
+  <div class="lbl">ひとことメモ</div><input class="inp" id="memoIn" maxlength="40" value="${esc(f.memo||"")}" placeholder="例：金曜に行く、作業向き">
+  <p class="note">色とメモは、地図の♡と保存の一覧に出ます。</p>`;
+  ovClose=()=>{const m=$("memoIn");if(m){f.memo=m.value.trim();save()}render()}}
+function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅</span>${walkTxt(p)}</div><div class="tgs">${infoTags(p)}</div>${memoOf(p)}</div>`}
 function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
@@ -470,7 +547,7 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":"区間ぜんぶ"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
   if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
-  else h+=`<div id="car">${f.map(p=>`<button class="cc" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}</div>`;
+  else h+=`<div id="car">${f.map(p=>`<div class="cc" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   el.innerHTML=h;observeCards();
 }
 let laCard=null;
@@ -492,32 +569,40 @@ function initMK(){
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
   gm=new mapkit.Map($("map"),{showsCompass:mapkit.FeatureVisibility.Hidden,showsZoomControl:false,showsMapTypeControl:false,showsUserLocation:true,showsUserLocationControl:false,isRotationEnabled:false,colorScheme:dark?mapkit.Map.ColorSchemes.Dark:mapkit.Map.ColorSchemes.Light});
   try{gm.pointOfInterestFilter=mapkit.PointOfInterestFilter.excludingAllCategories}catch(e){}
-  gm.addEventListener("select",e=>{const a=e.annotation;const d=a&&a.data;setTimeout(()=>{try{a.selected=false}catch(x){}},0);if(!d)return;if(d.st)toggleSt(d.st);else if(d.id)pickPin(d.id)});
+  gm.addEventListener("select",e=>{const a=e.annotation;const d=a&&a.data;setTimeout(()=>{try{a.selected=false}catch(x){}},0);if(!d)return;if(d.st)toggleSt(d.st);else if(d.id)pickPin(d.id);else if(d.fav)openFavEdit(d.fav)});
   gm.addEventListener("region-change-end",()=>{try{setZoomIn(gm.region.span.latitudeDelta<.045)}catch(e){}});
-  useMK=true;$("svgmap").style.display="none";$("map").style.display="block";drawBase();drawPins()}
+  useMK=true;applyView()}
+const svgOn=()=>S.view==="line"||!(useG||useMK);
+function applyView(){const s=svgOn();$("svgmap").style.display=s?"block":"none";$("map").style.display=s?"none":"block";
+  for(const b of document.querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",b.dataset.view===(s?"line":"map"));
+  $("stage").classList.toggle("lv",S.view==="line");drawBase();drawPins();fitMap()}
 function drawBase(){
+  if(svgOn()){svgBase();return}
   if(useG){gBase();return}
-  if(!useMK){svgBase();return}
   gm.removeOverlays(mkLines.concat(mkCirc));gm.removeAnnotations(mkSt);mkLines=[];mkSt=[];mkCirc=[];
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);
     mkLines.push(new mapkit.PolylineOverlay(l.st.slice(a,b+1).map(s=>C(s.la,s.lo)),{style:new mapkit.Style({strokeColor:l.color,strokeOpacity:.85,lineWidth:4,lineCap:"round",lineJoin:"round"})}))}
   if(focusSt)mkCirc.push(new mapkit.CircleOverlay(C(focusSt.la,focusSt.lo),S.walk*80/1.3,{style:new mapkit.Style({fillColor:"#0d9488",fillOpacity:.12,strokeColor:"#0d9488",strokeOpacity:.5,lineWidth:1})}));
   for(const s of stations())mkSt.push(new mapkit.Annotation(C(s.la,s.lo),()=>stEl(s),{data:{st:s.n},calloutEnabled:false,displayPriority:750,anchorOffset:new DOMPoint(0,0)}));
   gm.addOverlays(mkLines.concat(mkCirc));gm.addAnnotations(mkSt)}
+function favPins(){const ids=new Set((results?visible():[]).map(p=>p.id));return S.saved.filter(f=>f.la!=null&&!ids.has(f.id))}
+function favEl(f){const el=document.createElement("div");el.className="fpin";el.style.setProperty("--hc",f.color||"#ff5a36");el.innerHTML=HEART;el.title=f.name;return el}
 function drawPins(){
+  if(svgOn()){svgPins();return}
   if(useG){gDrawPins();return}
-  if(!useMK){svgPins();return}
   gm.removeAnnotations(mkPins);mkPins=[];
   for(const p of (results?visible():[]))mkPins.push(new mapkit.Annotation(C(p.la,p.lo),()=>pinEl(p),{data:{id:p.id},calloutEnabled:false,title:"",displayPriority:p.id===sel?1000:900,anchorOffset:new DOMPoint(0,0)}));
+  for(const f of favPins())mkPins.push(new mapkit.Annotation(C(f.la,f.lo),()=>favEl(f),{data:{fav:f.id},calloutEnabled:false,displayPriority:800}));
   gm.addAnnotations(mkPins)}
-function pinEl(p){const el=document.createElement("div");el.className="pw"+(p.id===sel?" on":"");
-  el.innerHTML=`<i class="gpin${p.id===sel?" on":""}"></i>${p.id===sel?`<span class="plab">徒歩${walkOf(p)}分・${esc(p.name)}</span>`:""}`;return el}
+function pinEl(p){const el=document.createElement("div");el.className="pw"+(p.id===sel?" on":"");const fv=favOf(p.id);
+  el.innerHTML=`${fv?`<span class="fpin" style="--hc:${fv.color||"#ff5a36"};position:absolute;left:-3px;top:-3px">${HEART}</span>`:`<i class="gpin${p.id===sel?" on":""}"></i>`}${p.id===sel?`<span class="plab">徒歩${walkOf(p)}分・${esc(p.name)}</span>`:""}`;return el}
 function regionOf(pts){let a=90,b=-90,c=180,d=-180;for(const p of pts){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
   const lat=Math.max(.006,(b-a)*1.25)/.6,lon=Math.max(.006,(d-c)*1.25);return {la:(a+b)/2-lat*.18,lo:(c+d)/2,lat,lon}}
 function fitMap(){const f=results?visible():[];const pts=f.length?f:(focusSt?[focusSt]:stations());if(!pts.length)return;
+  if(svgOn())return svgFit(pts);
   if(useG){if(pts.length===1){gmap.setCenter({lat:pts[0].la,lng:pts[0].lo});gmap.setZoom(16)}else{const b=new google.maps.LatLngBounds();for(const p of pts)b.extend({lat:p.la,lng:p.lo});gmap.fitBounds(b,{top:30,left:30,right:60,bottom:200})}return}
   if(useMK){const r=regionOf(pts);gm.setRegionAnimated(new mapkit.CoordinateRegion(C(r.la,r.lo),new mapkit.CoordinateSpan(r.lat,r.lon)))}else svgFit(pts)}
-function panTo(p){if(!p)return;if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*.2,p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
+function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*.2,p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
 
 function stEl(s){const el=document.createElement("div");el.className="gst"+(focusSt&&focusSt.n===s.n?" f":"");el.style.setProperty("--lc",s.lines[0].color);el.innerHTML=`<i></i><span>${esc(s.n)}</span>`;return el}
 function setZoomIn(on){$("stage").classList.toggle("zin",on)}
@@ -529,7 +614,8 @@ function gBase(){gClear(gLines);gClear(gSt);
     const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:s.la,lng:s.lo},content:el,zIndex:5,gmpClickable:true});m.addListener("gmp-click",()=>toggleSt(s.n));gSt.push(m)}}
 function gDrawPins(){gClear(gPins);
   for(const p of (results?visible():[])){const el=pinEl(p);
-    const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:p.la,lng:p.lo},content:el,zIndex:p.id===sel?100:10,gmpClickable:true});m.addListener("gmp-click",()=>pickPin(p.id));gPins.push(m)}}
+    const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:p.la,lng:p.lo},content:el,zIndex:p.id===sel?100:10,gmpClickable:true});m.addListener("gmp-click",()=>pickPin(p.id));gPins.push(m)}
+  for(const f of favPins()){const m=new google.maps.marker.AdvancedMarkerElement({map:gmap,position:{lat:f.la,lng:f.lo},content:favEl(f),zIndex:8,gmpClickable:true});m.addListener("gmp-click",()=>openFavEdit(f.id));gPins.push(m)}}
 
 /* ---------- 地図（デモ用の簡易描画） ---------- */
 const svg=$("svgmap");const LAT0=34.75,LON0=135.5,KX=Math.cos(rad(LAT0))*1000,KY=1000;
@@ -537,16 +623,17 @@ const px=lo=>(lo-LON0)*KX,py=la=>-(la-LAT0)*KY;
 let V={x:0,y:0,w:100};const size=()=>[svg.clientWidth||300,svg.clientHeight||300];
 function vbApply(){const [W,H]=size();svg.setAttribute("viewBox",`${V.x} ${V.y} ${V.w} ${V.w*H/W}`);svgTop()}
 function svgBase(){let g=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">`;
-  for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
-  for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${l.color}" stroke-width="4" vector-effect="non-scaling-stroke"/>`}
+  if(!(useG||useMK))for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+  for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${l.color}" stroke-width="${S.view==="line"?6:4}" vector-effect="non-scaling-stroke"/>`}
   svg.innerHTML=g+`</g><g id="sTop"></g><g id="sPins"></g>`;svgTop()}
-function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<45;let h="";
+function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<45;const mj=S.view==="line"?majorSet():new Set();let h="";
   if(focusSt)h+=`<circle cx="${px(focusSt.lo)}" cy="${py(focusSt.la)}" r="${S.walk*80/1.3/111.32}" fill="#0d9488" fill-opacity=".12" stroke="#0d9488" stroke-opacity=".5" vector-effect="non-scaling-stroke"/>`;
-  for(const s of stations()){const x=px(s.lo),y=py(s.la),f=!!focusSt&&focusSt.n===s.n,big=zin||f;
+  for(const s of stations()){const x=px(s.lo),y=py(s.la),f=!!focusSt&&focusSt.n===s.n,big=zin||f||mj.has(s.n);
     h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(f?7:5)*k}" fill="#fff" stroke="${s.lines[0].color}" stroke-width="${f?3.5:2.5}" vector-effect="non-scaling-stroke"/>${big?`<text x="${x+9*k}" y="${y+4*k}" font-size="${12*k}" font-weight="600" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`:""}</g>`}
   top.innerHTML=h;svgPins()}
 function svgPins(){const g=$("sPins");if(!g)return;const [W]=size();const k=V.w/W;
-  g.innerHTML=[...(results?visible():[])].sort((a,b)=>(a.id===sel)-(b.id===sel)).map(p=>`<circle class="pin" data-id="${esc(p.id)}" cx="${px(p.lo)}" cy="${py(p.la)}" r="${(p.id===sel?11:8)*k}" fill="${p.id===sel?"#111":"#ff5a36"}" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>${p.id===sel?`<text x="${px(p.lo)}" y="${py(p.la)-16*k}" text-anchor="middle" font-size="${12*k}" font-weight="700" fill="#fff" stroke="#111" stroke-width="${6*k}" paint-order="stroke" stroke-linejoin="round">徒歩${walkOf(p)}分・${esc(p.name)}</text>`:""}`).join("")}
+  const hp=(x,y,c,id)=>`<path class="fv" data-favp="${esc(id)}" transform="translate(${x} ${y}) scale(${k})" d="M0 9s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 8 -2c0 6-8 11-8 11z" fill="${c}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
+  g.innerHTML=favPins().map(f=>hp(px(f.lo),py(f.la),f.color||"#ff5a36",f.id)).join("")+[...(results?visible():[])].sort((a,b)=>(a.id===sel)-(b.id===sel)).map(p=>`<circle class="pin" data-id="${esc(p.id)}" cx="${px(p.lo)}" cy="${py(p.la)}" r="${(p.id===sel?11:8)*k}" fill="${p.id===sel?"#111":"#ff5a36"}" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke" style="cursor:pointer"/>${favOf(p.id)?hp(px(p.lo),py(p.la),favOf(p.id).color||"#ff5a36",p.id):""}${p.id===sel?`<text x="${px(p.lo)}" y="${py(p.la)-16*k}" text-anchor="middle" font-size="${12*k}" font-weight="700" fill="#fff" stroke="#111" stroke-width="${6*k}" paint-order="stroke" stroke-linejoin="round">徒歩${walkOf(p)}分・${esc(p.name)}</text>`:""}`).join("")}
 function svgFit(pts){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const s of pts){const x=px(s.lo),y=py(s.la);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const [W,H]=size();const w=Math.max(x1-x0,4)*1.25+4,h=(Math.max(y1-y0,4)*1.15+4)/.6;const ww=Math.max(w,h*W/H);V={w:ww,x:(x0+x1)/2-ww/2,y:(y0+y1)/2-ww*H/W*.36};vbApply()}
 function svgZoom(f,cx,cy){const [W]=size();const ux=V.x+cx/W*V.w,uy=V.y+cy/W*V.w;const nw=Math.min(Math.max(V.w*f,1.5),900);V.x=ux-(ux-V.x)*nw/V.w;V.y=uy-(uy-V.y)*nw/V.w;V.w=nw;vbApply()}
@@ -556,7 +643,7 @@ svg.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return
   if(pts.size===1){const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);V.x-=dx*V.w/W;V.y-=dy*V.w/W;p.x=e.clientX;p.y=e.clientY;vbApply()}
   else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const r=svg.getBoundingClientRect();if(pinch)svgZoom(pinch/d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch=d;moved=99}});
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0};
-svg.addEventListener("pointerup",e=>{up(e);if(moved<6){const pin=e.target.closest(".pin");if(pin)return pickPin(pin.dataset.id);const st=e.target.closest("[data-st]");if(st)toggleSt(st.dataset.st)}});
+svg.addEventListener("pointerup",e=>{up(e);if(moved<6){const fp=e.target.closest("[data-favp]");if(fp){const id=fp.dataset.favp;return (results||[]).some(x=>x.id===id)?pickPin(id):openFavEdit(id)}const pin=e.target.closest(".pin");if(pin)return pickPin(pin.dataset.id);const st=e.target.closest("[data-st]");if(st)toggleSt(st.dataset.st)}});
 svg.addEventListener("pointercancel",up);
 svg.addEventListener("wheel",e=>{e.preventDefault();const r=svg.getBoundingClientRect();svgZoom(Math.exp(e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 
@@ -564,9 +651,10 @@ function toggleSt(n){focusSt=focusSt&&focusSt.n===n?null:stations().find(s=>s.n=
   const b=document.querySelector(`.sx[data-st="${CSS.escape(n)}"]`);if(b)b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}
 
 /* ---------- シート ---------- */
-let ovKind="",pdView=null,laView=null,ovClose=null;
+let ovKind="",pdView=null,laView=null,ovClose=null,ovFav="";
+const ovFavId=()=>ovFav;
 function openOv(kind,title){ovKind=kind;$("ovT").textContent=title;$("ovPre").innerHTML="";$("ovA").innerHTML="";$("ov").classList.add("on")}
-function closeOv(){if(!$("ov").classList.contains("on"))return;$("ov").classList.remove("on");
+function closeOv(){if(!$("ov").classList.contains("on"))return;$("ov").classList.remove("on");navSel("search");
   for(const v of [pdView,laView])if(v){try{v.destroy()}catch(e){}}pdView=laView=null;const f=ovClose;ovClose=null;if(f)f()}
 $("ovX").onclick=closeOv;$("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeOv()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeOv()});
@@ -583,14 +671,18 @@ $("ovPre").addEventListener("input",e=>{if(e.target.id==="qIn")renderSearch()});
 $("ovPre").addEventListener("submit",e=>{e.preventDefault();const v=$("qIn").value.trim();if(v){const t=TAGS.find(x=>x.l===v);t?doSearch(t.q,t.l):doSearch(v)}});
 
 /* 徒歩・並び順 */
-function openWalk(){openOv("walk","しぼり込み");ovClose=()=>{if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
-function renderWalk(){const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${l}</button>`).join("")}</div>`;
-  const hasData=useG||!useMK;
-  $("ovB").innerHTML=`<div class="lbl">駅から歩いて</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"15分"]])}
-  ${hasData?`<div class="lbl">開いている時間</div><select class="inp" id="tSel">${TIMES.map(([k,l])=>`<option value="${k}"${k===S.time?" selected":""}>${k==="now"||k==="any"?l:"今日 "+l+" に開いている"}</option>`).join("")}</select>
-  <div class="lbl">予算</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}`:`<div class="lbl">開いている時間・予算</div><p class="note" style="margin-top:0">今のAppleの地図では使えません（Appleが営業時間・価格のデータを出していないため）。設定でGoogleのキーを入れると使えます。</p>`}
+function openWalk(){openOv("walk","条件");const t0=S.teiki;ovClose=()=>{if(S.teiki!==t0){focusSt=null;drawBase();if(S.q)return doSearch(S.q,S.ql)}if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
+function renderWalk(){const dis=!hasData();
+  const seg=(k,arr,off)=>`<div class="seg${off?" off":""}">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}"${off?" disabled":""}>${l}</button>`).join("")}</div>`;
+  $("ovB").innerHTML=`<div class="lbl">駅から徒歩</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"指定なし"]])}
+  <div class="lbl">時間${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("time",[["any","指定なし"],["now","今営業中"],["21:00","21時以降OK"]],dis)}
+  <div class="lbl">価格帯${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]],dis)}
+  <div class="lbl">Wi-Fi・充電 <span class="lk">準備中</span></div><div class="seg off"><button disabled>Wi-Fiあり</button><button disabled>充電・コンセントあり</button></div>
+  <p class="note" style="margin-top:6px">Wi-Fi・コンセントは、地図サービスに正確なデータがないため、まだ使えません。</p>
+  <div class="lbl">範囲</div>${seg("teiki",[[1,"定期区間のみ"],[0,"路線全体"]])}
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
-  <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。":"デモ表示です。"}</p>`}
+  <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。":"デモ表示です。"}</p>
+  ${condCount()?`<button class="reset" id="condReset">条件をリセット</button>`:""}`}
 
 /* 路線 */
 function openLines(){openOv("lines","定期の区間");const l0=JSON.stringify([S.lines,S.rng]);
@@ -618,7 +710,9 @@ async function sharePlace(p){const g="https://www.google.com/maps/search/?api=1&
   const text=`${p.name}（${p.st.n}駅から徒歩${walkOf(p)}分）`;
   try{if(navigator.share){await navigator.share({title:p.name,text,url:g});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+"\n"+g);toast("リンクをコピーしました")}catch(e){toast("共有できませんでした")}}
-function toast(m){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}el.textContent=m;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),2200)}
+function toast(m,act,fn){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";document.body.appendChild(el)}
+  el.innerHTML=esc(m)+(act?` <button>${esc(act)}</button>`:"");el.classList.add("on");if(act)el.querySelector("button").onclick=()=>{el.classList.remove("on");fn()};
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),act?4500:2200)}
 function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;openOv("detail",p.name);
   const o=origin();
   $("ovPre").innerHTML=`<div class="dsum"><b>${esc(p.st.n)}駅</b>から${p.eta!=null?"徒歩"+p.eta+"分":"徒歩約"+estMin(p.sd)+"分"}${o?"・"+esc(o.lab)+"から"+fmtD(dist(o,p)):""}${p.addr?"<br>"+esc(p.addr):""}</div>`;
@@ -639,6 +733,7 @@ function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;op
       ${p.demo?`<p class="note">デモ表示の架空の店舗です。</p>`:""}`;
     $("ovPre").innerHTML="";return}
   $("ovB").innerHTML=`<div id="pdc"></div>`;
+  if(!p.raw&&p.pid&&window.mapkit&&mapkit.PlaceLookup){try{new mapkit.PlaceLookup().getPlace(p.pid,(err,pl)=>{if(pl&&ovKind==="detail"&&$("pdc")){p.raw=pl;try{pdView=new mapkit.PlaceDetail($("pdc"),pl,{displaysMap:false})}catch(e){}}})}catch(e){}}
   if(p.raw&&window.mapkit&&mapkit.PlaceDetail){try{pdView=new mapkit.PlaceDetail($("pdc"),p.raw,{displaysMap:false,colorScheme:matchMedia("(prefers-color-scheme: dark)").matches?mapkit.PlaceDetail.ColorSchemes.Dark:mapkit.PlaceDetail.ColorSchemes.Light})}catch(e){pdView=null}}
   if(!pdView){if(p.raw&&window.mapkit&&mapkit.LookAroundPreview){$("pdc").style.cssText="height:220px;border-radius:14px;overflow:hidden";try{laView=new mapkit.LookAroundPreview($("pdc"),C(p.la,p.lo))}catch(e){}}
     else $("pdc").innerHTML=`<p class="note">${p.demo?"デモ表示の架空の店舗です。":"写真や営業時間は「Googleマップ」で確認できます。"}</p>`}}
@@ -649,16 +744,16 @@ function openList(){const v=visible();openOv("list",S.ql+"・"+v.length+"件");
   const names=Object.keys(by).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   $("ovPre").innerHTML=`<div class="seg" style="margin:0 16px 4px" role="tablist"><button data-lv="st" aria-pressed="${listMode==="st"}">駅ごと</button><button data-lv="near" aria-pressed="${listMode==="near"}">近い順</button></div>`;
   $("ovB").innerHTML=!v.length?`<div class="empty">見つかりませんでした</div>`:listMode==="st"
-    ?names.map(n=>`<div class="sth"><b>${esc(n)}駅</b><span>${by[n].length}件</span></div>`+by[n].sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>`<button class="li" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")).join("")
-    :v.map(p=>`<button class="li" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}
+    ?names.map(n=>`<div class="sth"><b>${esc(n)}駅</b><span>${by[n].length}件</span></div>`+by[n].sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")).join("")
+    :v.map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")}
 let listMode="st";
 
 /* 保存 */
-function openSaved(){openOv("saved","保存した場所");renderSaved()}
-function renderSaved(){$("ovB").innerHTML=S.saved.length?S.saved.map(s=>`<div class="sv"><a href="${esc(s.url)}" target="_blank" rel="noopener"><b>${esc(s.name)}</b><small>${esc(s.st)}駅から徒歩${esc(s.wm)}分${s.addr?"・"+esc(s.addr):""}</small></a><button data-unsv="${esc(s.id)}" aria-label="${esc(s.name)}を消す">✕</button></div>`).join(""):`<div class="empty">気になった店の「保存」を押すと、ここに残ります。</div>`}
+function openSaved(){openOv("saved","保存した場所");navSel("saved");renderSaved()}
+function renderSaved(){$("ovB").innerHTML=S.saved.length?S.saved.map(s=>`<div class="sv"><span class="cdot" style="background:${s.color||"var(--pin)"}"></span><a href="${esc(s.url)}" target="_blank" rel="noopener"><b>${esc(s.name)}</b><small>${esc(s.st)}駅から徒歩${esc(s.wm)}分${s.memo?"・"+esc(s.memo):""}</small></a><button data-edit="${esc(s.id)}" aria-label="${esc(s.name)}のメモと色">編集</button><button data-unsv="${esc(s.id)}" aria-label="${esc(s.name)}を消す">✕</button></div>`).join(""):`<div class="empty">気になった店の♡を押すと、ここに残ります。</div>`}
 
 /* 設定 */
-function openMenu(){openOv("menu","設定");const sts=stations();const onSite=location.hostname==="hiromi060927-source.github.io";
+function openMenu(){openOv("menu","設定");navSel("menu");const sts=stations();const onSite=location.hostname==="hiromi060927-source.github.io";
   $("ovB").innerHTML=`<div class="lbl">現在地が使えないときの基準の駅</div><select class="inp" id="baseSel"><option value="">区間の最初の駅</option>${sts.map(s=>`<option${s.n===S.base?" selected":""}>${esc(s.n)}</option>`).join("")}</select>
   <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
   <details class="dev"><summary>開発者向けの設定</summary>
@@ -671,39 +766,50 @@ function openMenu(){openOv("menu","設定");const sts=stations();const onSite=lo
 
 /* ---------- まとめて描画 ---------- */
 function render(){renderTop();renderSheet();
-  const d=$("demo");d.hidden=useMK||useG;if(!useMK)d.textContent=mkErr||"デモ表示中（店舗は架空）";
+  const d=$("demo");d.hidden=useMK||useG||S.view==="line";if(!useMK)d.textContent=mkErr||"デモ表示中（店舗は架空）";
   drawPins()}
 
 /* ---------- イベント ---------- */
-$("lineBtn").onclick=openLines;$("savedBtn").onclick=openSaved;$("menuBtn").onclick=openMenu;
+$("navslot").replaceWith($("nav"));
+function navSel(k){for(const b of document.querySelectorAll("#nav button"))b.setAttribute("aria-current",b.dataset.nav===k)}
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-nav]");if(!b)return;const k=b.dataset.nav;closeOv();
+  if(k==="lines")openLines();else if(k==="saved")openSaved();else if(k==="menu")openMenu();navSel(k)});
+$("lineBtn").onclick=()=>{openLines();navSel("lines")};
+$("condBtn").onclick=openWalk;
+$("teikiBtn").onclick=()=>{S.teiki=!S.teiki;save();focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else{render();fitMap()}};
 $("qBtn").onclick=e=>{if(e.target.closest("#qClr"))return clearSearch();openSearch()};
 $("fitBtn").onclick=fitMap;
-$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="walkBtn")return openWalk();
-  const t=TAGS.find(x=>x.l===b.dataset.tag);if(!t)return;if(S.ql===t.l)clearSearch();else doSearch(t.q,t.l)});
+document.querySelector(".vt").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;S.view=b.dataset.view;save();applyView()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-hq]");if(!b)return;const v=b.dataset.hq;
+  if(S.ql===v)return clearSearch();const tg=TAGS.find(x=>x.l===v);tg?doSearch(tg.q,tg.l):doSearch(v)});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)toggleSt(b.dataset.st)});
 $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();
+  const fv=e.target.closest("[data-fav]");if(fv)return toggleFav(fv.dataset.fav);
   const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
   if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
   const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id);openDetail(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
-  const f=t.closest("[data-f]");if(f){const k=f.dataset.f;S[k]=k==="sort"?f.dataset.v:+f.dataset.v;save();renderWalk();if(!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
+  const f=t.closest("[data-f]");if(f&&!f.disabled){const k=f.dataset.f;S[k]=k==="sort"||k==="time"?f.dataset.v:k==="teiki"?f.dataset.v==="1":+f.dataset.v;save();renderWalk();if(k!=="teiki"&&!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
+  if(t.id==="condReset"){S.walk=5;S.time="any";S.budget=0;S.teiki=true;S.sort="near";save();renderWalk();render();return}
+  const col=t.closest("[data-col]");if(col){const fv=favOf(ovFavId());if(fv){fv.color=col.dataset.col;save();for(const b of document.querySelectorAll("[data-col]"))b.setAttribute("aria-pressed",b===col);drawPins()}return}
+  const ed=t.closest("[data-edit]");if(ed){closeOv();return setTimeout(()=>openFavEdit(ed.dataset.edit),50)}
   const lv=t.closest("[data-lv]");if(lv){listMode=lv.dataset.lv;return openList()}
   const li=t.closest(".li");if(li){const id=li.dataset.id;closeOv();pickPin(id);return setTimeout(()=>openDetail(id),60)}
-  const sv=t.closest("[data-sv]");if(sv){const id=sv.dataset.sv;const p=(results||[]).find(x=>x.id===id);
-    if(S.saved.some(x=>x.id===id))S.saved=S.saved.filter(x=>x.id!==id);
-    else if(p)S.saved.unshift({id,name:p.name,st:p.st.n,wm:walkOf(p),addr:p.addr||"",url:p.demo?"":"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.name+" "+(p.addr||p.la+","+p.lo))});
-    save();const on=S.saved.some(x=>x.id===id);sv.setAttribute("aria-pressed",on);sv.textContent=on?"保存済み":"保存";return}
+  const fv=t.closest("[data-fav]");if(fv){e.stopPropagation();return toggleFav(fv.dataset.fav)}
+  const sv=t.closest("[data-sv]");if(sv)return toggleFav(sv.dataset.sv);
   const sh=t.closest("[data-share]");if(sh){const p=(results||[]).find(x=>x.id===sh.dataset.share);if(p)sharePlace(p);return}
-  const u=t.closest("[data-unsv]");if(u){S.saved=S.saved.filter(x=>x.id!==u.dataset.unsv);save();renderSaved()}});
+  const u=t.closest("[data-unsv]");if(u){const id=u.dataset.unsv;S.saved=S.saved.filter(x=>x.id!==id);save();renderSaved();refreshFav(id)}});
 
 /* ---------- 起動 ---------- */
-svgBase();render();
+svgBase();render();applyView();
 if(FIRST||!S.lines.length)setTimeout(openLines,300);
-const ro=new ResizeObserver(()=>{if(!useMK)vbApply()});ro.observe(svg);
+const ro=new ResizeObserver(()=>{if(svgOn())vbApply()});ro.observe(svg);
 requestAnimationFrame(fitMap);
-(async()=>{if(await loadG()){await initG();fitMap()}else if(await loadMK()){initMK();fitMap()}render();if(S.q)doSearch(S.q,S.ql)})();
+(async()=>{if(await loadG()){await initG();fitMap()}else if(await loadMK()){initMK();fitMap()}render();if(S.q)await doSearch(S.q,S.ql);
+  if(useMK&&!useG&&S.lines.length)setTimeout(async()=>{const sts=stations();const want=[...new Set([...S.hist.slice(0,2),...slot().tags])].slice(0,4);
+    for(const l of want){if(l===S.ql)continue;const tag=TAGS.find(x=>x.l===l);const term=tag?tag.q:(ALIAS[l]||l);try{await searchReal(term,tag&&tag.cats,sts,null,true)}catch(e){}}},1500)})();
 locate().then(()=>{if(results)render()});
 }
 </script>
