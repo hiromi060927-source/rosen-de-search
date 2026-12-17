@@ -284,7 +284,7 @@ const $=id=>document.getElementById(id);
 const NZ=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-‐－―'’]/g,"");
 const KEY="rosen:v1";
 let FIRST=false;
-let S={lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,teiki:true,view:"map",base:"",saved:[],q:"",ql:""};
+let S={lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,teiki:true,view:"map",minRate:0,wifi:false,power:false,base:"",saved:[],q:"",ql:""};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v);else FIRST=true}catch(e){FIRST=true}
 if(!S.key&&location.hostname==="hiromi060927-source.github.io")S.key="eyJraWQiOiJWQzNBWTRMTVRXIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJQQktKNlhVSFpKIiwiaWF0IjoxNzk3MzM0NjE0LCJvcmlnaW4iOiJoaXJvbWkwNjA5Mjctc291cmNlLmdpdGh1Yi5pbyIsInNjb3BlIjoibWFwa2l0X2pzIn0.mZLnpbTRT3ULQBVhWOz7UpdvS3jUn3TeFTwTRF8imcGWfpfi8CoMVYiZlbkZVbMWtDFSxpbQyZWH4Gh9D_haTQ";
 S.lines=S.lines.filter(id=>BY[id]);
@@ -328,7 +328,8 @@ function walkOf(p){return p.eta!=null?p.eta:estMin(p.sd)}
 function visible(){const o=origin();
   const d=useMK&&!useG?null:whenDate();
   const f=(results||[]).filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
-    .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!((useG||!useMK)&&S.budget&&p.pr&&p.pr.lo>S.budget));
+    .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!((useG||!useMK)&&S.budget&&p.pr&&p.pr.lo>S.budget)
+      &&!(hasData()&&S.minRate&&!(p.rating>=S.minRate))&&!(useG&&S.wifi&&p.rev&&!p.wifi)&&!(useG&&S.power&&p.rev&&!p.power));
   f.sort(S.sort==="station"?(a,b)=>walkOf(a)-walkOf(b):(a,b)=>a.od-b.od);return f}
 
 /* ---------- Apple MapKit JS ---------- */
@@ -409,7 +410,7 @@ async function initG(){
   const opt={center:{lat:34.75,lng:135.5},zoom:12,mapId:"DEMO_MAP_ID",disableDefaultUI:true,clickableIcons:false,gestureHandling:"greedy"};
   try{if(google.maps.ColorScheme)opt.colorScheme=dark?google.maps.ColorScheme.DARK:google.maps.ColorScheme.LIGHT}catch(e){}
   gmap=new Map($("map"),opt);
-  gmap.addListener("zoom_changed",()=>setZoomIn(gmap.getZoom()>=14));
+  gmap.addListener("zoom_changed",()=>setZoomIn(gmap.getZoom()>=12.5));
   useG=true;applyView()}
 const GF=["id","displayName","formattedAddress","location","regularOpeningHours","priceLevel","priceRange","rating","userRatingCount","primaryTypeDisplayName","googleMapsURI","businessStatus","photos"];
 const GTYPE={"カフェ":"cafe","ランチ":"restaurant","ラーメン":"ramen_restaurant","ジム":"gym","コンビニ":"convenience_store"};
@@ -419,10 +420,13 @@ function gNorm(p){const loc=p.location;const la=typeof loc.lat==="function"?loc.
   return {id:"g:"+p.id,name:p.displayName||"名称不明",type:p.primaryTypeDisplayName||"",addr:(p.formattedAddress||"").replace(/^日本、(〒\d{3}-\d{4} )?/,""),la,lo,
     hours:oh&&oh.periods?{periods:oh.periods.map(x=>({open:x.open&&{day:x.open.day,hour:x.open.hour,minute:x.open.minute},close:x.close&&{day:x.close.day,hour:x.close.hour,minute:x.close.minute}})),week:oh.weekdayDescriptions||[]}:null,
     price:p.priceRange?{lo:money(p.priceRange.startPrice)??0,hi:money(p.priceRange.endPrice)}:null,level:p.priceLevel||null,rating:p.rating,count:p.userRatingCount,
-    url:p.googleMapsURI||"",photo,status:p.businessStatus||"",g:true}}
+    url:p.googleMapsURI||"",photo,status:p.businessStatus||"",g:true,...revFlags(p)}}
+/* Wi-Fi・電源は専用のデータがないので、口コミに書かれているかで判定する */
+function revFlags(p){if(!p.reviews)return {};const tx=p.reviews.map(r=>{const x=r.text;return typeof x==="string"?x:(x&&x.text)||""}).join(" ");
+  return {rev:true,wifi:/wi-?fi|ワイファイ|ワイフ?ァイ|フリーwifi/i.test(tx),power:/電源|コンセント|充電/.test(tx)}}
 async function gSearch(term,type,c,r){const {Place}=await google.maps.importLibrary("places");
   const dLa=r/111320,dLo=r/(111320*Math.cos(rad(c.la)));
-  const req={textQuery:term,fields:GF,locationRestriction:{north:c.la+dLa,south:c.la-dLa,east:c.lo+dLo,west:c.lo-dLo},maxResultCount:20,language:"ja",region:"jp"};
+  const req={textQuery:term,fields:(S.wifi||S.power)?[...GF,"reviews"]:GF,locationRestriction:{north:c.la+dLa,south:c.la-dLa,east:c.lo+dLo,west:c.lo-dLo},maxResultCount:20,language:"ja",region:"jp"};
   if(type){req.includedType=type;req.useStrictTypeFiltering=true}
   try{const r1=await Place.searchByText(req);return {places:(r1.places||[]).map(gNorm)}}
   catch(e){if(type){delete req.includedType;delete req.useStrictTypeFiltering;try{const r2=await Place.searchByText(req);return {places:(r2.places||[]).map(gNorm)}}catch(e2){}}return {err:String(e&&e.message||e)}}}
@@ -431,8 +435,8 @@ async function searchGoogle(term,tag,sts,onAdd){
   const groups=[];for(const s of sts){const g=groups.find(g=>dist(g.m[0],s)<600);if(g)g.m.push(s);else groups.push({m:[s]})}
   for(const g of groups){g.c={la:g.m.reduce((a,s)=>a+s.la,0)/g.m.length,lo:g.m.reduce((a,s)=>a+s.lo,0)/g.m.length};g.r=Math.max(...g.m.map(s=>dist(g.c,s)))+rr}
   const all=new Map();let n=0,errs=0,last="";
-  const run=async g=>{const ck="g|"+term+"|"+type+"|"+g.c.la.toFixed(4)+","+g.c.lo.toFixed(4)+"|"+Math.round(g.r);let list=cache.get(ck);
-    if(!list){const r=await gSearch(term,type,g.c,g.r);if(r.err){errs++;last=r.err}else{list=r.places;cache.set(ck,list)}}
+  const run=async g=>{const ck="g|"+(S.wifi||S.power?"r|":"")+term+"|"+type+"|"+g.c.la.toFixed(4)+","+g.c.lo.toFixed(4)+"|"+Math.round(g.r);let list=cache.get(ck);
+    if(!list){const r=await gSearch(term,type,g.c,g.r);if(!r.err&&(S.wifi||S.power))r.places.forEach(p=>p.rev=true);if(r.err){errs++;last=r.err}else{list=r.places;cache.set(ck,list)}}
     const ok2=(list||[]).filter(p=>p.status!=="CLOSED_PERMANENTLY"&&p.status!=="CLOSED_TEMPORARILY");for(const p of ok2)all.set(p.id,p);
     prog=++n/groups.length;if(onAdd)onAdd(ok2)};
   const qd=[...groups];await Promise.all(Array.from({length:5},async()=>{while(qd.length)await run(qd.shift())}));
@@ -502,7 +506,7 @@ function renderTop(){
 }
 function visibleAll(){return (results||[])}
 const hasData=()=>useG||!useMK;
-function condCount(){return (S.walk!==5)+(hasData()&&S.time!=="any")+(hasData()&&S.budget>0)+(!S.teiki)}
+function condCount(){return (S.walk!==5)+(hasData()&&S.time!=="any")+(hasData()&&S.budget>0)+(hasData()&&S.minRate>0)+(useG&&S.wifi)+(useG&&S.power)+(!S.teiki)}
 
 /* ---------- 下のカード ---------- */
 const ICON={Cafe:"M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9h2a2 2 0 0 1 0 4h-2M4 21h14",Restaurant:"M7 3v8m-2-8v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 3-3 6s1 4 3 4v8",Nightlife:"M7 3h10l-5 7zM12 10v9M8 21h8",FitnessCenter:"M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12",Bakery:"M4 14c0-4 4-7 8-7s8 3 8 7v4H4z"};
@@ -514,6 +518,7 @@ function infoTags(p){const d=whenDate()||new Date();const oa=p.oa||openAt(p,d);l
   else if(p.g||p.demo)h+=`<span class="tg na">営業時間不明</span>`;
   const pt=priceTxt(p.pr||priceOf(p));if(pt)h+=`<span class="tg pr">${esc(pt)}</span>`;
   if(p.rating)h+=`<span class="tg rt">★${esc(p.rating)}</span>`;
+  if(p.wifi)h+=`<span class="tg">Wi-Fi</span>`;if(p.power)h+=`<span class="tg">電源</span>`;
   if(!p.g&&!p.demo&&p.type)h+=`<span class="tg">${esc(p.type)}</span>`;
   if(!p.g&&!p.demo)h+=`<span class="tg na">営業時間は「詳細」で</span>`;
   return h}
@@ -569,7 +574,7 @@ function initMK(){
   gm=new mapkit.Map($("map"),{showsCompass:mapkit.FeatureVisibility.Hidden,showsZoomControl:false,showsMapTypeControl:false,showsUserLocation:true,showsUserLocationControl:false,isRotationEnabled:false,colorScheme:dark?mapkit.Map.ColorSchemes.Dark:mapkit.Map.ColorSchemes.Light});
   try{gm.pointOfInterestFilter=mapkit.PointOfInterestFilter.excludingAllCategories}catch(e){}
   gm.addEventListener("select",e=>{const a=e.annotation;const d=a&&a.data;setTimeout(()=>{try{a.selected=false}catch(x){}},0);if(!d)return;if(d.st)toggleSt(d.st);else if(d.id)pickPin(d.id);else if(d.fav)openFavEdit(d.fav)});
-  gm.addEventListener("region-change-end",()=>{try{setZoomIn(gm.region.span.latitudeDelta<.045)}catch(e){}});
+  gm.addEventListener("region-change-end",()=>{try{setZoomIn(gm.region.span.latitudeDelta<.1)}catch(e){}});
   useMK=true;applyView()}
 const svgOn=()=>S.view==="line"||!(useG||useMK);
 function applyView(){const s=svgOn();$("svgmap").style.display=s?"block":"none";$("map").style.display=s?"none":"block";
@@ -596,8 +601,15 @@ function drawPins(){
 function pinEl(p){const el=document.createElement("div");el.className="pw"+(p.id===sel?" on":"");const fv=favOf(p.id);
   el.innerHTML=`${fv?`<span class="fpin" style="--hc:${fv.color||"#ff5a36"};position:absolute;left:-3px;top:-3px">${HEART}</span>`:`<i class="gpin${p.id===sel?" on":""}"></i>`}${p.id===sel?`<span class="plab">徒歩${walkOf(p)}分・${esc(p.name)}</span>`:""}`;return el}
 function regionOf(pts){let a=90,b=-90,c=180,d=-180;for(const p of pts){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
-  const lat=Math.max(.006,(b-a)*1.25)/.6,lon=Math.max(.006,(d-c)*1.25);return {la:(a+b)/2-lat*.18,lo:(c+d)/2,lat,lon}}
-function fitMap(){const f=results?visible():[];const pts=f.length?f:(focusSt?[focusSt]:stations());if(!pts.length)return;
+  const lat=Math.max(.012,(b-a)*1.25)/.6,lon=Math.max(.012,(d-c)*1.25);return {la:(a+b)/2-lat*.18,lo:(c+d)/2,lat,lon}}
+/* 最初は「近く」に寄せる：現在地（なければ選んだ駅・基準駅）のまわりの駅と店だけ。全体は⛶ボタンで */
+function nearPts(){const o=origin();const f=results?visible():[];
+  if(focusSt)return f.length?[focusSt,...f]:[focusSt];
+  if(!o)return f.length?f:stations();
+  if(f.length)return [...f].sort((a,b)=>dist(o,a)-dist(o,b)).slice(0,6);
+  const sts=[...stations()].sort((a,b)=>dist(o,a)-dist(o,b));return sts.slice(0,3)}
+function fitMap(all){all=all===true||(all&&all.type==="click");const f=results?visible():[];
+  const pts=all?(f.length?f:stations()):nearPts();if(!pts.length)return;
   if(svgOn())return svgFit(pts);
   if(useG){if(pts.length===1){gmap.setCenter({lat:pts[0].la,lng:pts[0].lo});gmap.setZoom(16)}else{const b=new google.maps.LatLngBounds();for(const p of pts)b.extend({lat:p.la,lng:p.lo});gmap.fitBounds(b,{top:30,left:30,right:60,bottom:200})}return}
   if(useMK){const r=regionOf(pts);gm.setRegionAnimated(new mapkit.CoordinateRegion(C(r.la,r.lo),new mapkit.CoordinateSpan(r.lat,r.lon)))}else svgFit(pts)}
@@ -625,7 +637,7 @@ function svgBase(){let g=`<g fill="none" stroke-linecap="round" stroke-linejoin=
   if(!(useG||useMK))for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${l.color}" stroke-width="${S.view==="line"?6:4}" vector-effect="non-scaling-stroke"/>`}
   svg.innerHTML=g+`</g><g id="sTop"></g><g id="sPins"></g>`;svgTop()}
-function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<45;const mj=S.view==="line"?majorSet():new Set();let h="";
+function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<120;const mj=S.view==="line"?majorSet():new Set();let h="";
   if(focusSt)h+=`<circle cx="${px(focusSt.lo)}" cy="${py(focusSt.la)}" r="${S.walk*80/1.3/111.32}" fill="#0d9488" fill-opacity=".12" stroke="#0d9488" stroke-opacity=".5" vector-effect="non-scaling-stroke"/>`;
   for(const s of stations()){const x=px(s.lo),y=py(s.la),f=!!focusSt&&focusSt.n===s.n,big=zin||f||mj.has(s.n);
     h+=`<g data-st="${esc(s.n)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(f?7:5)*k}" fill="#fff" stroke="${s.lines[0].color}" stroke-width="${f?3.5:2.5}" vector-effect="non-scaling-stroke"/>${big?`<text x="${x+9*k}" y="${y+4*k}" font-size="${12*k}" font-weight="600" fill="var(--ink)" stroke="var(--map)" stroke-width="${3*k}" paint-order="stroke">${esc(s.n)}</text>`:""}</g>`}
@@ -670,14 +682,16 @@ $("ovPre").addEventListener("input",e=>{if(e.target.id==="qIn")renderSearch()});
 $("ovPre").addEventListener("submit",e=>{e.preventDefault();const v=$("qIn").value.trim();if(v){const t=TAGS.find(x=>x.l===v);t?doSearch(t.q,t.l):doSearch(v)}});
 
 /* 徒歩・並び順 */
-function openWalk(){openOv("walk","条件");const t0=S.teiki;ovClose=()=>{if(S.teiki!==t0){focusSt=null;drawBase();if(S.q)return doSearch(S.q,S.ql)}if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
+function openWalk(){openOv("walk","条件");const t0=S.teiki;ovClose=()=>{if(S.teiki!==t0){focusSt=null;drawBase();if(S.q)return doSearch(S.q,S.ql)}
+  if(useG&&S.q&&(S.wifi||S.power)&&(results||[]).some(p=>!p.rev))return doSearch(S.q,S.ql);if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
 function renderWalk(){const dis=!hasData();
   const seg=(k,arr,off)=>`<div class="seg${off?" off":""}">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}"${off?" disabled":""}>${l}</button>`).join("")}</div>`;
   $("ovB").innerHTML=`<div class="lbl">駅から徒歩</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"指定なし"]])}
   <div class="lbl">時間${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("time",[["any","指定なし"],["now","今営業中"],["21:00","21時以降OK"]],dis)}
   <div class="lbl">価格帯${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]],dis)}
-  <div class="lbl">Wi-Fi・充電 <span class="lk">準備中</span></div><div class="seg off"><button disabled>Wi-Fiあり</button><button disabled>充電・コンセントあり</button></div>
-  <p class="note" style="margin-top:6px">Wi-Fi・コンセントは、地図サービスに正確なデータがないため、まだ使えません。</p>
+  <div class="lbl">評価${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("minRate",[[0,"指定なし"],[3.5,"★3.5以上"],[4,"★4.0以上"]],dis)}
+  <div class="lbl">Wi-Fi・充電${useG?"":" <span class='lk'>Googleのデータが必要</span>"}</div><div class="seg${useG?"":" off"}"><button data-tg="wifi" aria-pressed="${S.wifi}"${useG?"":" disabled"}>Wi-Fiあり</button><button data-tg="power" aria-pressed="${S.power}"${useG?"":" disabled"}>電源・充電あり</button></div>
+  <p class="note" style="margin-top:6px">Wi-Fi・電源は専用のデータがないため、Googleの口コミに書かれている店を出します（確実ではありません）。</p>
   <div class="lbl">範囲</div>${seg("teiki",[[1,"定期区間のみ"],[0,"路線全体"]])}
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
   <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。":"デモ表示です。"}</p>
@@ -729,6 +743,7 @@ function openDetail(id){const p=(results||[]).find(x=>x.id===id);if(!p)return;op
       <div class="dl"><span>価格</span><b>${pr?esc(priceTxt(pr))+(pr.est?"（目安）":""):"情報なし"}</b></div>
       ${p.rating?`<div class="dl"><span>評価</span><b>★${esc(p.rating)}${p.count?`<small>（${esc(p.count)}件）</small>`:""}</b></div>`:""}
       ${p.type?`<div class="dl"><span>種類</span><b>${esc(p.type)}</b></div>`:""}
+      ${p.rev?`<div class="dl"><span>設備</span><b>${[p.wifi?"Wi-Fi":"",p.power?"電源":""].filter(Boolean).join("・")||"口コミに記載なし"}<small>（口コミより）</small></b></div>`:""}
       ${p.demo?`<p class="note">デモ表示の架空の店舗です。</p>`:""}`;
     $("ovPre").innerHTML="";return}
   $("ovB").innerHTML=`<div id="pdc"></div>`;
@@ -777,7 +792,7 @@ $("lineBtn").onclick=()=>{openLines();navSel("lines")};
 $("condBtn").onclick=openWalk;
 $("teikiBtn").onclick=()=>{S.teiki=!S.teiki;save();focusSt=null;drawBase();if(S.q)doSearch(S.q,S.ql);else{render();fitMap()}};
 $("qBtn").onclick=e=>{if(e.target.closest("#qClr"))return clearSearch();openSearch()};
-$("fitBtn").onclick=fitMap;
+$("fitBtn").onclick=()=>fitMap(true);
 document.querySelector(".vt").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;S.view=b.dataset.view;save();applyView()});
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-hq]");if(!b)return;const v=b.dataset.hq;
   if(S.ql===v)return clearSearch();const tg=TAGS.find(x=>x.l===v);tg?doSearch(tg.q,tg.l):doSearch(v)});
@@ -791,7 +806,8 @@ $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
   const f=t.closest("[data-f]");if(f&&!f.disabled){const k=f.dataset.f;S[k]=k==="sort"||k==="time"?f.dataset.v:k==="teiki"?f.dataset.v==="1":+f.dataset.v;save();renderWalk();if(k!=="teiki"&&!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
-  if(t.id==="condReset"){S.walk=5;S.time="any";S.budget=0;S.teiki=true;S.sort="near";save();renderWalk();render();return}
+  const tgl=t.closest("[data-tg]");if(tgl&&!tgl.disabled){const k=tgl.dataset.tg;S[k]=!S[k];save();renderWalk();sel=null;render();return}
+  if(t.id==="condReset"){S.walk=5;S.time="any";S.budget=0;S.minRate=0;S.wifi=false;S.power=false;S.teiki=true;S.sort="near";save();renderWalk();render();return}
   const col=t.closest("[data-col]");if(col){const fv=favOf(ovFavId());if(fv){fv.color=col.dataset.col;save();for(const b of document.querySelectorAll("[data-col]"))b.setAttribute("aria-pressed",b===col);drawPins()}return}
   const ed=t.closest("[data-edit]");if(ed){closeOv();return setTimeout(()=>openFavEdit(ed.dataset.edit),50)}
   const lv=t.closest("[data-lv]");if(lv){listMode=lv.dataset.lv;return openList()}
@@ -805,11 +821,11 @@ $("ov").addEventListener("click",e=>{const t=e.target;
 svgBase();render();applyView();
 if(FIRST||!S.lines.length)setTimeout(openLines,300);
 const ro=new ResizeObserver(()=>{if(svgOn())vbApply()});ro.observe(svg);
-requestAnimationFrame(fitMap);
+requestAnimationFrame(()=>fitMap());
 (async()=>{if(await loadG()){await initG();fitMap()}else if(await loadMK()){initMK();fitMap()}render();if(S.q)await doSearch(S.q,S.ql);
   if(useMK&&!useG&&S.lines.length)setTimeout(async()=>{const sts=stations();const want=[...new Set([...S.hist.slice(0,2),...slot().tags])].slice(0,4);
     for(const l of want){if(l===S.ql)continue;const tag=TAGS.find(x=>x.l===l);const term=tag?tag.q:(ALIAS[l]||l);try{await searchReal(term,tag&&tag.cats,sts,null,true)}catch(e){}}},1500)})();
-locate().then(()=>{if(results)render()});
+locate().then(()=>{if(results)render();if(here&&!sel)fitMap()});
 }
 </script>
 </body>
