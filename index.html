@@ -6,6 +6,7 @@
 <title>路線DEサーチ</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://cdn.apple-mapkit.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js" crossorigin>
 <link rel="preconnect" href="https://api.apple-mapkit.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.apple-mapkit.com">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -349,8 +350,8 @@ function loadMK(){
       mapkit.init({authorizationCallback:d=>d(S.key),language:"ja"});fin(true)}catch(e){mkErr=String(e);fin(false)}};
     const sc=document.createElement("script");
     sc.src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";sc.crossOrigin="anonymous";sc.async=true;sc.onload=()=>window.__rosenMK();
-    sc.onerror=()=>{mkErr="デモ表示中（店舗は架空）";fin(false)};
-    document.head.appendChild(sc);setTimeout(()=>{if(!window.mapkit){mkErr=mkErr||"デモ表示中（店舗は架空）";fin(false)}},9000)});
+    let tries=0;sc.onerror=()=>{if(tries++<2){const s2=document.createElement("script");s2.src=sc.src+"?r="+tries;s2.crossOrigin="anonymous";s2.onload=sc.onload;s2.onerror=sc.onerror;document.head.appendChild(s2)}else{mkErr="地図を読み込めませんでした。電波の良い場所で開き直してください";fin(false)}};
+    document.head.appendChild(sc)});
   return mkReady}
 const C=(la,lo)=>new mapkit.Coordinate(la,lo);
 function mkSpan(r,la){return new mapkit.CoordinateSpan(r*2/111320,r*2/(111320*Math.cos(rad(la))))}
@@ -580,7 +581,10 @@ function pickPin(id){sel=id;const c=document.querySelector(`.cc[data-id="${CSS.e
 let mkLines=[],mkSt=[],mkPins=[],mkCirc=[];
 function initMK(){
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
-  gm=new mapkit.Map($("map"),{showsCompass:mapkit.FeatureVisibility.Hidden,showsZoomControl:false,showsMapTypeControl:false,showsUserLocation:true,showsUserLocationControl:false,isRotationEnabled:false,colorScheme:dark?mapkit.Map.ColorSchemes.Dark:mapkit.Map.ColorSchemes.Light});
+  $("map").style.display="block";$("svgmap").style.display="none";
+  let reg;try{const pts=(typeof nearPts==="function"?nearPts():null)||stations();if(pts&&pts.length){let a=90,b=-90,c=180,d=-180;for(const s of pts){a=Math.min(a,s.la);b=Math.max(b,s.la);c=Math.min(c,s.lo);d=Math.max(d,s.lo)}
+    reg=new mapkit.CoordinateRegion(C((a+b)/2,(c+d)/2),new mapkit.CoordinateSpan(Math.max(.012,(b-a)*1.3),Math.max(.012,(d-c)*1.3)))}}catch(e){}
+  gm=new mapkit.Map($("map"),{...(reg?{region:reg}:{}),mapType:mapkit.Map.MapTypes.Standard,showsCompass:mapkit.FeatureVisibility.Hidden,showsZoomControl:false,showsMapTypeControl:false,showsUserLocation:true,showsUserLocationControl:false,isRotationEnabled:false,colorScheme:dark?mapkit.Map.ColorSchemes.Dark:mapkit.Map.ColorSchemes.Light});
   try{gm.pointOfInterestFilter=mapkit.PointOfInterestFilter.excludingAllCategories}catch(e){}
   gm.addEventListener("select",e=>{const a=e.annotation;const d=a&&a.data;setTimeout(()=>{try{a.selected=false}catch(x){}},0);if(!d)return;if(d.st)toggleSt(d.st);else if(d.id)pickPin(d.id);else if(d.fav)openFavEdit(d.fav)});
   gm.addEventListener("region-change-end",()=>{try{setZoomIn(gm.region.span.latitudeDelta<.1)}catch(e){}});
@@ -643,7 +647,7 @@ const px=lo=>(lo-LON0)*KX,py=la=>-(la-LAT0)*KY;
 let V={x:0,y:0,w:100};const size=()=>[svg.clientWidth||300,svg.clientHeight||300];
 function vbApply(){const [W,H]=size();svg.setAttribute("viewBox",`${V.x} ${V.y} ${V.w} ${V.w*H/W}`);svgTop()}
 function svgBase(){let g=`<g fill="none" stroke-linecap="round" stroke-linejoin="round">`;
-  if(!(useG||useMK))for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+  if(!(useG||useMK)&&!S.key)for(const l of LINES)g+=`<polyline points="${l.st.map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="var(--road)" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
   for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);g+=`<polyline points="${l.st.slice(a,b+1).map(s=>px(s.lo).toFixed(2)+","+py(s.la).toFixed(2)).join(" ")}" stroke="${l.color}" stroke-width="${S.view==="line"?6:4}" vector-effect="non-scaling-stroke"/>`}
   svg.innerHTML=g+`</g><g id="sTop"></g><g id="sPins"></g>`;svgTop()}
 function svgTop(){const top=$("sTop");if(!top)return;const [W]=size();const k=V.w/W;const zin=V.w<120;const mj=S.view==="line"?majorSet():new Set();let h="";
@@ -784,7 +788,7 @@ function openMenu(){openOv("menu","設定");navSel("menu");const sts=stations();
 
 /* ---------- まとめて描画 ---------- */
 function render(){renderTop();renderSheet();
-  const d=$("demo");d.hidden=useMK||useG||S.view==="line";if(!useMK)d.textContent=mkErr||"デモ表示中（店舗は架空）";
+  const d=$("demo");d.hidden=useMK||useG||S.view==="line";if(!useMK)d.textContent=mkErr||(S.key?"地図を読み込み中…":"デモ表示中（店舗は架空）");
   drawPins()}
 
 /* ---------- イベント ---------- */
@@ -822,7 +826,7 @@ $("ov").addEventListener("click",e=>{const t=e.target;
   const u=t.closest("[data-unsv]");if(u){const id=u.dataset.unsv;S.saved=S.saved.filter(x=>x.id!==id);save();renderSaved();refreshFav(id)}});
 
 /* ---------- 起動 ---------- */
-svgBase();render();applyView();
+S.view="map";svgBase();render();applyView();
 if(FIRST||!S.lines.length)setTimeout(openLines,300);
 const ro=new ResizeObserver(()=>{if(svgOn())vbApply()});ro.observe(svg);
 requestAnimationFrame(()=>fitMap());
