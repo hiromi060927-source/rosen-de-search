@@ -110,6 +110,12 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 #car::-webkit-scrollbar{display:none}
 .cc{flex:0 0 min(90%,420px);scroll-snap-align:center;background:var(--bg);border-radius:18px;box-shadow:0 8px 28px #0000002a;padding:12px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;text-align:start;border:2px solid transparent}
 .cc.on{border-color:var(--acc)}
+.cc{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gb{display:grid;place-items:center;height:40px;border-radius:12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--ink);text-decoration:none}
+.gb.pr{background:var(--acc);color:#fff}
+.dm{font-size:12px;color:var(--sub)}
+.li{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
 .cc,.li{position:relative;cursor:pointer}
 .hb{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;--hc:var(--pin)}
 .hb svg path{fill:none;stroke:var(--sub);stroke-width:2}
@@ -394,7 +400,7 @@ async function etaAll(list){
 /* ---------- Google（地図・店・営業時間・価格） ---------- */
 let gReady=null,gmap=null,useG=false,gLines=[],gSt=[],gPins=[];
 function loadG(){
-  if(!S.gkey)return Promise.resolve(false);
+  return Promise.resolve(false);
   if(gReady)return gReady;
   gReady=new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
     window.__rosenG=()=>fin(true);
@@ -540,7 +546,10 @@ function openFavEdit(id){const f=favOf(id);if(!f)return;openOv("fav",f.name);ovF
   <div class="lbl">ひとことメモ</div><input class="inp" id="memoIn" maxlength="40" value="${esc(f.memo||"")}" placeholder="例：金曜に行く、作業向き">
   <p class="note">色とメモは、地図の♡と保存の一覧に出ます。</p>`;
   ovClose=()=>{const m=$("memoIn");if(m){f.memo=m.value.trim();save()}render()}}
-function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅</span>${walkTxt(p)}</div><div class="tgs">${infoTags(p)}</div>${memoOf(p)}</div>`}
+const gq=p=>p.name+" "+(p.addr&&!p.demo?p.addr:p.st.n+"駅");
+const gDetail=p=>"https://www.google.com/search?q="+encodeURIComponent(gq(p));
+const gMap=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.addr&&!p.demo?p.name+" "+p.addr:p.name+" "+p.la+","+p.lo);
+function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅から</span>${walkTxt(p)}<span class="dm">${fmtD(p.sd)}</span></div>${memoOf(p)}</div><div class="bt"><a class="gb" href="${esc(gDetail(p))}" target="_blank" rel="noopener">詳細</a><a class="gb pr" href="${esc(gMap(p))}" target="_blank" rel="noopener">マップ</a></div>`}
 function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
@@ -551,7 +560,7 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":"区間ぜんぶ"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
   if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
-  else h+=`<div id="car">${f.map(p=>`<div class="cc" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
+  else h+=`<div id="car">${f.map(p=>`<div class="cc" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   el.innerHTML=h;observeCards();
 }
 let laCard=null;
@@ -687,14 +696,11 @@ function openWalk(){openOv("walk","条件");const t0=S.teiki;ovClose=()=>{if(S.t
 function renderWalk(){const dis=!hasData();
   const seg=(k,arr,off)=>`<div class="seg${off?" off":""}">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}"${off?" disabled":""}>${l}</button>`).join("")}</div>`;
   $("ovB").innerHTML=`<div class="lbl">駅から徒歩</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"指定なし"]])}
-  <div class="lbl">時間${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("time",[["any","指定なし"],["now","今営業中"],["21:00","21時以降OK"]],dis)}
-  <div class="lbl">価格帯${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]],dis)}
-  <div class="lbl">評価${dis?" <span class='lk'>Googleのデータが必要</span>":""}</div>${seg("minRate",[[0,"指定なし"],[3.5,"★3.5以上"],[4,"★4.0以上"]],dis)}
-  <div class="lbl">Wi-Fi・充電${useG?"":" <span class='lk'>Googleのデータが必要</span>"}</div><div class="seg${useG?"":" off"}"><button data-tg="wifi" aria-pressed="${S.wifi}"${useG?"":" disabled"}>Wi-Fiあり</button><button data-tg="power" aria-pressed="${S.power}"${useG?"":" disabled"}>電源・充電あり</button></div>
-  <p class="note" style="margin-top:6px">Wi-Fi・電源は専用のデータがないため、Googleの口コミに書かれている店を出します（確実ではありません）。</p>
+  ${dis?"":`<div class="lbl">時間</div>${seg("time",[["any","指定なし"],["now","今営業中"],["21:00","21時以降OK"]])}
+  <div class="lbl">価格帯</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}`}
   <div class="lbl">範囲</div>${seg("teiki",[[1,"定期区間のみ"],[0,"路線全体"]])}
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
-  <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。":"デモ表示です。"}</p>
+  <p class="note">${useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。営業時間や価格は、各店の「詳細」からGoogleで確認できます。":"デモ表示です。"}</p>
   ${condCount()?`<button class="reset" id="condReset">条件をリセット</button>`:""}`}
 
 /* 路線 */
@@ -758,8 +764,8 @@ function openList(){const v=visible();openOv("list",S.ql+"・"+v.length+"件");
   const names=Object.keys(by).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   $("ovPre").innerHTML=`<div class="seg" style="margin:0 16px 4px" role="tablist"><button data-lv="st" aria-pressed="${listMode==="st"}">駅ごと</button><button data-lv="near" aria-pressed="${listMode==="near"}">近い順</button></div>`;
   $("ovB").innerHTML=!v.length?`<div class="empty">見つかりませんでした</div>`:listMode==="st"
-    ?names.map(n=>`<div class="sth"><b>${esc(n)}駅</b><span>${by[n].length}件</span></div>`+by[n].sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")).join("")
-    :v.map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}${favBtn(p)}</div>`).join("")}
+    ?names.map(n=>`<div class="sth"><b>${esc(n)}駅</b><span>${by[n].length}件</span></div>`+by[n].sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")).join("")
+    :v.map(p=>`<div class="li" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}
 let listMode="st";
 
 /* 保存 */
@@ -771,8 +777,6 @@ function openMenu(){openOv("menu","設定");navSel("menu");const sts=stations();
   $("ovB").innerHTML=`<div class="lbl">現在地が使えないときの基準の駅</div><select class="inp" id="baseSel"><option value="">区間の最初の駅</option>${sts.map(s=>`<option${s.n===S.base?" selected":""}>${esc(s.n)}</option>`).join("")}</select>
   <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
   <details class="dev"><summary>開発者向けの設定</summary>
-  <div class="lbl">Google Maps のAPIキー</div><input class="inp" id="gIn" value="${esc(S.gkey)}" placeholder="AIza…" autocomplete="off" spellcheck="false">
-  <p class="note">入れると、地図と店の情報がGoogleに切り替わり、営業時間・価格・評価・写真が出ます。空にするとAppleの地図に戻ります。</p>
   ${onSite?"":`<div class="lbl">MapKit JS トークン（Apple）</div><input class="inp" id="kIn" value="${esc(S.key)}" placeholder="eyJ…" autocomplete="off" spellcheck="false">`}
   </details>
   <p class="note">${useG?"地図・店の情報：Google マップ":"地図・店の情報・徒歩ルート：Apple Maps"}。駅データ：駅データ.jp。</p>`;
@@ -801,7 +805,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
   const fv=e.target.closest("[data-fav]");if(fv)return toggleFav(fv.dataset.fav);
   const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
   if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
-  const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id);openDetail(c.dataset.id)}});
+  const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();if(e.target.closest(".gb"))return;const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
@@ -811,7 +815,7 @@ $("ov").addEventListener("click",e=>{const t=e.target;
   const col=t.closest("[data-col]");if(col){const fv=favOf(ovFavId());if(fv){fv.color=col.dataset.col;save();for(const b of document.querySelectorAll("[data-col]"))b.setAttribute("aria-pressed",b===col);drawPins()}return}
   const ed=t.closest("[data-edit]");if(ed){closeOv();return setTimeout(()=>openFavEdit(ed.dataset.edit),50)}
   const lv=t.closest("[data-lv]");if(lv){listMode=lv.dataset.lv;return openList()}
-  const li=t.closest(".li");if(li){const id=li.dataset.id;closeOv();pickPin(id);return setTimeout(()=>openDetail(id),60)}
+  if(t.closest(".gb"))return;const li=t.closest(".li");if(li){const id=li.dataset.id;closeOv();pickPin(id);return}
   const fv=t.closest("[data-fav]");if(fv){e.stopPropagation();return toggleFav(fv.dataset.fav)}
   const sv=t.closest("[data-sv]");if(sv)return toggleFav(sv.dataset.sv);
   const sh=t.closest("[data-share]");if(sh){const p=(results||[]).find(x=>x.id===sh.dataset.share);if(p)sharePlace(p);return}
