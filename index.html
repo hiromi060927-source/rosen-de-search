@@ -111,6 +111,23 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .cnt b{color:var(--acc)}
 .sh .sp{flex:1}
 .lb{background:var(--bg);border-radius:999px;padding:0 14px;height:32px;font-size:12px;font-weight:700;box-shadow:0 2px 10px #0002;flex:none}
+#sheet.cmpm{top:34%;display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0002;pointer-events:auto;padding-top:10px}
+#sheet.cmpm .sh{margin:0 12px 6px;flex:none}.sh.sc .cnt{background:none;box-shadow:none;padding:0}
+#cmp{flex:1;overflow-y:auto;padding:0 12px 12px;-webkit-overflow-scrolling:touch}
+.tseg.sm{padding:2px}.tseg.sm button{height:28px;padding:0 10px;font-size:12px}
+.cs{margin-bottom:14px}.csh{display:flex;align-items:center;gap:8px;margin:6px 2px 6px}.csh i{width:10px;height:10px;border-radius:50%;border:2.5px solid var(--lc);background:var(--bg)}
+.csh b{font-size:15px}.csh span{font-size:12px;color:var(--sub)}
+.crow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:14px;background:var(--soft);margin-bottom:6px;border:2px solid transparent}
+.crow.on{border-color:var(--acc);background:var(--accs)}
+.crow img,.crow .ci{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:var(--bg);display:grid;place-items:center;font-weight:800;color:var(--sub)}
+.cm{flex:1;min-width:0}.cn{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn em{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 6px;margin-right:5px;vertical-align:2px}
+.cb2{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.cb2 i{font-style:normal;opacity:.6}
+.cb2 .w{color:var(--acc)}.cb2 .y{color:light-dark(#9a3412,#fdba74)}
+.ca{display:flex;flex-direction:column;gap:4px;flex:none}.gb.sm{height:26px;padding:0 10px;font-size:12px;border-radius:8px}.ca .gb.sm:not(.pr){background:var(--bg)}
+.cmore{display:block;margin:0 0 4px auto;font-size:12px;font-weight:700;color:var(--acc);padding:4px 6px}
+.cmore.wide{margin:6px auto;padding:10px 14px;border-radius:12px;background:var(--soft)}
+.cpass{font-size:12px;font-weight:700;color:var(--sub);margin:16px 2px 4px}
 #car{pointer-events:auto;display:flex;align-items:flex-start;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 12px 6px;scrollbar-width:none}
 #car::-webkit-scrollbar{display:none}
 .cc{flex:0 0 min(90%,420px);scroll-snap-align:center;background:var(--bg);border-radius:18px;box-shadow:0 8px 28px #0000002a;padding:12px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;text-align:start;border:2px solid transparent}
@@ -345,6 +362,7 @@ function stations(){const out=[];
   for(const g of legs){const l=BY[g.id];const a=Math.min(g.a,g.b),b=Math.max(g.a,g.b);const seg=l.st.slice(a,b+1);if(g.a>g.b)seg.reverse();
     for(const s of seg){if(S.teiki&&g.stops&&!g.stops.includes(s.n))continue;const o=out.find(v=>v.n===s.n&&dist(v,s)<800);if(o){if(!o.lines.includes(l))o.lines.push(l)}else out.push({n:s.n,la:s.la,lo:s.lo,lines:[l]})}}
   return out}
+function routeSts(){const s=stations();return S.dir==="back"?s.slice().reverse():s}
 function majorSet(){const m=new Set();for(const id of S.lines){const l=BY[id];const [a,b]=rangeOf(l);m.add(l.st[a].n);m.add(l.st[b].n)}
   for(const s of stations())if(s.lines.length>1||MAJOR.has(s.n))m.add(s.n);if(focusSt)m.add(focusSt.n);return m}
 
@@ -590,7 +608,7 @@ function renderTop(){
   $("chips").hidden=!!S.q&&!act.length;
   $("chips").innerHTML=S.q?act.map(([k,l])=>`<button class="ch on" data-off="${k}">${esc(l)} <span aria-label="外す">✕</span></button>`).join(""):items.map(x=>`<button class="ch" data-hq="${esc(x.l)}" aria-pressed="${S.ql===x.l}">${x.h?CLK:""}${esc(x.l)}</button>`).join("");
   const cnt={};for(const p of (results?visible():[]))cnt[p.st.n]=(cnt[p.st.n]||0)+1;
-  $("strip").innerHTML=stations().map(s=>`<button class="sx" style="--lc:${s.lines[0].color}" data-st="${esc(s.n)}" aria-pressed="${!!focusSt&&focusSt.n===s.n}"><i></i><span>${esc(s.n)}</span>${cnt[s.n]?`<em>${cnt[s.n]}</em>`:""}</button>`).join("")||`<div style="padding:6px 6px 2px;font-size:12px;color:var(--sub)">上の「路線を設定する」から、定期の区間を登録してください</div>`;
+  $("strip").innerHTML=routeSts().map(s=>`<button class="sx" style="--lc:${s.lines[0].color}" data-st="${esc(s.n)}" aria-pressed="${!!focusSt&&focusSt.n===s.n}"><i></i><span>${esc(s.n)}</span>${cnt[s.n]?`<em>${cnt[s.n]}</em>`:""}</button>`).join("")||`<div style="padding:6px 6px 2px;font-size:12px;color:var(--sub)">上の「路線を設定する」から、定期の区間を登録してください</div>`;
 }
 function visibleAll(){return (results||[])}
 const hasData=()=>useG||!useMK;
@@ -632,6 +650,25 @@ const gq=p=>p.name+" "+(p.addr&&!p.demo?p.addr:p.st.n+"駅");
 const gDetail=p=>"https://www.google.com/search?q="+encodeURIComponent(gq(p));
 const gMap=p=>"https://maps.apple.com/?q="+encodeURIComponent(p.name)+"&ll="+p.la+","+p.lo+"&z=18";
 function cardBody(p){return `${p.photo?`<img class="cph" src="${esc(p.photo)}" alt="" loading="lazy">`:""}<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅から</span>${walkTxt(p)}<span class="dm">${fmtD(p.sd)}</span></div>${(x=>x?`<div class="tgs">${x}</div>`:"")(hpTags(p))}${memoOf(p)}</div><div class="bt"><a class="gb" href="${esc(gDetail(p))}" target="_blank" rel="noopener">詳細</a><a class="gb pr" href="${esc(gMap(p))}" target="_blank" rel="noopener">マップ</a></div>`}
+
+/* ---------- 駅ごとに比べる（帰り道の順） ---------- */
+let openSt=new Set(),showPassed=false;
+function crRow(p,best){const pt=priceTxt(p.price);const bits=[`<b class="w">徒歩${walkOf(p)}分</b>`];
+  if(p.hp&&p.hp.hrs)bits.push("🕐 "+esc(p.hp.hrs));if(pt)bits.push(`<span class="y">${esc(pt)}</span>`);if(p.wifi)bits.push("Wi-Fi");
+  return `<div class="crow${p.id===sel?" on":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<span class="ci">${esc((p.name||"?").slice(0,1))}</span>`}
+  <div class="cm"><div class="cn">${best?`<em>いちばん近い</em>`:""}${esc(p.name)}</div><div class="cb2">${bits.join("<i>・</i>")}</div></div>
+  <div class="ca"><a class="gb sm" href="${esc(gDetail(p))}" target="_blank" rel="noopener">詳細</a><a class="gb sm pr" href="${esc(gMap(p))}" target="_blank" rel="noopener">マップ</a></div></div>`}
+function cmpHTML(f){const by={};for(const p of f)(by[p.st.n]=by[p.st.n]||[]).push(p);
+  for(const k in by)by[k].sort((a,b)=>walkOf(a)-walkOf(b)||a.sd-b.sd);
+  const best=f.slice().sort((a,b)=>walkOf(a)-walkOf(b)||a.sd-b.sd)[0];
+  let sts=routeSts();let passed=[];
+  if(here&&!focusSt&&sts.length>2){let k=0,bd=1e9;sts.forEach((s,i)=>{const d=dist(here,s);if(d<bd){bd=d;k=i}});if(bd<3000&&k>0){passed=sts.slice(0,k);sts=sts.slice(k)}}
+  const block=s=>{const ps=by[s.n];if(!ps)return "";const open=openSt.has(s.n)||!!focusSt;const show=open?ps:ps.slice(0,2);
+    return `<section class="cs"><div class="csh" style="--lc:${s.lines[0].color}"><i></i><b>${esc(s.n)}</b><span>${ps.length}件</span></div>${show.map(p=>crRow(p,best&&p.id===best.id)).join("")}${ps.length>2&&!open?`<button class="cmore" data-more="${esc(s.n)}">ほか${ps.length-2}件</button>`:""}</section>`};
+  let h=sts.map(block).join("");
+  const pc=passed.filter(s=>by[s.n]).length;
+  if(pc)h+=showPassed?`<div class="cpass">通り過ぎた駅</div>`+passed.map(block).join(""):`<button class="cmore wide" data-passed="1">通り過ぎた駅（${pc}駅）も見る</button>`;
+  return h}
 function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(!S.lines.length){el.innerHTML=`<div class="msg"><b>まず定期の区間を登録</b><br>左上から、ふだん使う路線と区間を選んでください。</div>`;return}
@@ -639,12 +676,14 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   if(!results){const sl=slot();el.innerHTML=`<div class="msg"><b>${sl.lab}、なにか寄っていく？</b><div class="qk">${sl.tags.map(x=>`<button class="ch" data-tag="${esc(x)}">${esc(x)}</button>`).join("")}</div><span class="sm2">区間の${stations().length}駅から、歩いて行ける場所だけを近い順に出します。</span></div>`;return}
   const f=visible();const o=origin();
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
-  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":(S.teiki?"定期内の":"全線の")+stations().length+"駅"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
+  const cmp=S.mode!=="map";
+  h+=`<div class="sh${cmp?" sc":""}">${cmp?`<div class="tseg sm"><button data-dir="go" aria-pressed="${S.dir!=="back"}">行き</button><button data-dir="back" aria-pressed="${S.dir==="back"}">帰り</button></div>`:""}<span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":(S.teiki?"定期内の":"全線の")+stations().length+"駅"}${cmp?"":"・"+esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" data-mode="${cmp?"map":"cmp"}">${cmp?"地図で見る":"駅ごとに比べる"}</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
   if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
+  else if(cmp)h+=`<div id="cmp">${cmpHTML(f)}</div>`;
   else h+=`<div id="car">${f.map((p,i)=>`<div class="cc${p.photo?" hasph":""}${i===0?" best":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   if(hpUsed&&(results||[]).some(p=>p.hp))h+=`<div class="hpw">${HPC}</div>`;
-  el.innerHTML=h;observeCards();setTimeout(stripSync,0);
+  el.classList.toggle("cmpm",cmp&&f.length>0);el.innerHTML=h;observeCards();setTimeout(stripSync,0);
 }
 let laCard=null;
 function cardLook(id){if(laCard){try{laCard.v.destroy()}catch(e){}if(laCard.box)laCard.box.innerHTML=laCard.keep;laCard=null}
@@ -711,8 +750,9 @@ function fitMap(all){all=all===true||(all&&all.type==="click");const f=results?v
   const pts=all?(f.length?f:stations()):nearPts();if(!pts.length)return;
   if(svgOn())return svgFit(pts);
   if(useG){if(pts.length===1){gmap.setCenter({lat:pts[0].la,lng:pts[0].lo});gmap.setZoom(16)}else{const b=new google.maps.LatLngBounds();for(const p of pts)b.extend({lat:p.la,lng:p.lo});gmap.fitBounds(b,{top:30,left:30,right:60,bottom:200})}return}
-  if(useMK){const r=regionOf(pts);gm.setRegionAnimated(new mapkit.CoordinateRegion(C(r.la,r.lo),new mapkit.CoordinateSpan(r.lat,r.lon)))}else svgFit(pts)}
-function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*.2,p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
+  if(useMK){const r=regionOf(pts);let la=r.la,sp=r.lat;if(cmpOn()){sp=r.lat*3.4;la=r.la+r.lat*.62-sp/2}gm.setRegionAnimated(new mapkit.CoordinateRegion(C(la,r.lo),new mapkit.CoordinateSpan(sp,r.lon)))}else svgFit(pts)}
+function cmpOn(){return $("sheet").classList.contains("cmpm")}
+function panTo(p){if(!p)return;if(svgOn()){const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;return vbApply()}if(useG){gmap.panTo({lat:p.la,lng:p.lo});gmap.panBy(0,70);return}if(useMK){const sp=gm.region.span;gm.setCenterAnimated(C(p.la-sp.latitudeDelta*(cmpOn()?.33:.2),p.lo))}else{const [W,H]=size();V.x=px(p.lo)-V.w/2;V.y=py(p.la)-V.w*H/W*.35;vbApply()}}
 
 function stEl(s){const el=document.createElement("div");el.className="gst"+(focusSt&&focusSt.n===s.n?" f":"");el.style.setProperty("--lc",s.lines[0].color);el.innerHTML=`<i></i><span>${esc(s.n)}</span>`;return el}
 function setZoomIn(on){$("stage").classList.toggle("zin",on);if(on)declutter()}
@@ -983,7 +1023,13 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
   const fv=e.target.closest("[data-fav]");if(fv)return toggleFav(fv.dataset.fav);
   const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
   if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
-  const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();if(e.target.closest(".gb"))return;const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id)}});
+  const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();if(e.target.closest(".gb"))return;
+  const md=e.target.closest("[data-mode]");if(md){S.mode=md.dataset.mode;save();render();return}
+  const dr=e.target.closest("[data-dir]");if(dr){S.dir=dr.dataset.dir;save();render();return}
+  const mo=e.target.closest("[data-more]");if(mo){openSt.add(mo.dataset.more);render();return}
+  if(e.target.closest("[data-passed]")){showPassed=true;render();return}
+  const r=e.target.closest(".crow");if(r){pickPin(r.dataset.id);for(const x of document.querySelectorAll(".crow"))x.classList.toggle("on",x.dataset.id===r.dataset.id);const p=visible().find(x=>x.id===r.dataset.id);if(p)panTo(p);return}
+  const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
