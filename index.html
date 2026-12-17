@@ -227,7 +227,8 @@ function slot(){const h=new Date().getHours();
   if(h<22&&h>=17)return {lab:"帰り道に",tags:["ラーメン","居酒屋","ジム","銭湯・サウナ"]};
   return {lab:"夜の寄り道に",tags:["コンビニ","ラーメン","銭湯・サウナ"]}}
 const ALIAS={"マクド":"マクドナルド","マック":"マクドナルド","スタバ":"スターバックス","ミスド":"ミスタードーナツ","ケンタ":"ケンタッキー","サイゼ":"サイゼリヤ","ドンキ":"ドン・キホーテ","ココイチ":"CoCo壱番屋","王将":"餃子の王将","セブン":"セブン-イレブン","ファミマ":"ファミリーマート"};
-const BRANDS={"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ":["コメダ"],"コメダ珈琲":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"エニタイムフィットネス":["エニタイム"],"エニタイム":["エニタイム"],"chocozap":["chocozap","チョコザップ"],"チョコザップ":["chocozap","チョコザップ"]};
+const BRANDS={"マクドナルド":["マクドナルド","mcdonald"],"すき家":["すき家"],"吉野家":["吉野家"],"松屋":["松屋"],"なか卯":["なか卯"],"スターバックス":["スターバックス","starbucks"],"ドトール":["ドトール"],"コメダ":["コメダ"],"コメダ珈琲":["コメダ"],"タリーズ":["タリーズ"],"ミスタードーナツ":["ミスタードーナツ"],"ケンタッキー":["ケンタッキー","kfc"],"モスバーガー":["モスバーガー"],"バーガーキング":["バーガーキング"],"サイゼリヤ":["サイゼリヤ"],"ガスト":["ガスト"],"丸亀製麺":["丸亀製麺"],"CoCo壱番屋":["coco壱"],"餃子の王将":["王将"],"鳥貴族":["鳥貴族"],"セブン-イレブン":["セブン-イレブン","セブンイレブン"],"ファミリーマート":["ファミリーマート"],"ローソン":["ローソン"],"ダイソー":["ダイソー","daiso"],"ドン・キホーテ":["ドン・キホーテ"],"無印良品":["無印良品"],"ユニクロ":["ユニクロ","uniqlo"],"一蘭":["一蘭"],"天下一品":["天下一品"],"くら寿司":["くら寿司"],"スシロー":["スシロー"],"はま寿司":["はま寿司"],"エニタイムフィットネス":["エニタイム"],"エニタイム":["エニタイム"],"chocozap":["chocozap","チョコザップ"],"チョコザップ":["chocozap","チョコザップ"],"ロフト":["ロフト","loft"],"ハンズ":["ハンズ","hands"],"東急ハンズ":["ハンズ","hands"],"ニトリ":["ニトリ","nitori"],"gu":["gu","ジーユー"],"ジーユー":["gu","ジーユー"],"無印":["無印良品","muji"],"3coins":["3coins","スリーコインズ"],"スリーコインズ":["3coins","スリーコインズ"],"セリア":["セリア","seria"],"キャンドゥ":["キャンドゥ","cando"],"ビックカメラ":["ビックカメラ","bic"],"ヨドバシ":["ヨドバシ","yodobashi"],"成城石井":["成城石井"],"カルディ":["カルディ","kaldi"],"業務スーパー":["業務スーパー"],"ブックオフ":["ブックオフ","bookoff"],"蔦屋":["蔦屋","tsutaya"],"tsutaya":["蔦屋","tsutaya"],"ツタヤ":["蔦屋","tsutaya"],"ジュンク堂":["ジュンク堂"],"紀伊國屋":["紀伊國屋","紀伊国屋"],"マツキヨ":["マツモトキヨシ","マツキヨ"],"マツモトキヨシ":["マツモトキヨシ"],"スギ薬局":["スギ薬局"],"ココカラファイン":["ココカラファイン"],"ラウンドワン":["ラウンドワン","round1"],"ゴンチャ":["ゴンチャ","gongcha"],"サンマルク":["サンマルク"],"ベローチェ":["ベローチェ"],"ルノアール":["ルノアール"],"大戸屋":["大戸屋"],"やよい軒":["やよい軒"],"日高屋":["日高屋"],"びっくりドンキー":["びっくりドンキー"],"ミスド":["ミスタードーナツ"]};
+const GENERIC=new Set(["カフェ","喫茶店","ランチ","ディナー","ラーメン","うどん","そば","蕎麦","牛丼","定食","焼肉","焼き鳥","焼鳥","寿司","すし","居酒屋","バー","レストラン","ハンバーガー","パン屋","ベーカリー","ケーキ","スイーツ","コンビニ","スーパー","ドラッグストア","薬局","病院","歯医者","クリニック","美容院","美容室","ジム","銭湯","サウナ","温泉","本屋","書店","100均","雑貨","服","古着","コインランドリー","ATM","郵便局","図書館","公園","映画館","カラオケ","ネットカフェ","漫画喫茶","コワーキング"]);
 const SUGGEST=["カフェ","ランチ","ラーメン","居酒屋","ジム","銭湯","コンビニ","マクド","スタバ","すき家","吉野家","コメダ","ドラッグストア","本屋","パン屋","100均"];
 const CATJA={Cafe:"カフェ",Restaurant:"飲食店",Bakery:"パン屋",Brewery:"ブルワリー",Winery:"ワイナリー",Nightlife:"バー・居酒屋",FoodMarket:"スーパー",Store:"ショップ",Pharmacy:"薬局",FitnessCenter:"ジム",Hospital:"病院",Laundry:"ランドリー",Library:"図書館",Bank:"銀行",ATM:"ATM",MovieTheater:"映画館",Museum:"美術館",Park:"公園",Hotel:"ホテル",PostOffice:"郵便局",Spa:"スパ",Beauty:"美容"};
 
@@ -278,9 +279,9 @@ function locate(){return new Promise(res=>{if(!navigator.geolocation)return res(
 function origin(){const sts=stations();if(focusSt)return {...focusSt,lab:focusSt.n+"駅"};if(here)return {...here,lab:"現在地"};const b=sts.find(s=>s.n===S.base)||sts[0];return b?{...b,lab:b.n+"駅"}:null}
 function walkOf(p){return p.eta!=null?p.eta:estMin(p.sd)}
 function visible(){const o=origin();
-  const d=whenDate();
+  const d=useMK&&!useG?null:whenDate();
   const f=(results||[]).filter(p=>!focusSt||p.st.n===focusSt.n).map(p=>Object.assign(p,{od:o?dist(o,p):0,oa:d?openAt(p,d):null,pr:priceOf(p)}))
-    .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!(S.budget&&p.pr&&p.pr.lo>S.budget));
+    .filter(p=>walkOf(p)<=S.walk&&!(d&&p.oa&&!p.oa.open)&&!((useG||!useMK)&&S.budget&&p.pr&&p.pr.lo>S.budget));
   f.sort(S.sort==="station"?(a,b)=>walkOf(a)-walkOf(b):(a,b)=>a.od-b.od);return f}
 
 /* ---------- Apple MapKit JS ---------- */
@@ -393,11 +394,11 @@ function searchDemo(label,sts){const out=[];
 /* ---------- 検索 ---------- */
 function refine(term,tag,list){
   if(tag&&tag.cats)list=list.filter(p=>!p.cat||tag.cats.includes(p.cat));
-  const keys=(tag&&tag.names)||BRANDS[term];
+  const keys=(tag&&tag.names)||BRANDS[term]||BRANDS[NZ(term)];
   if(keys)return list.filter(p=>keys.some(k=>NZ(p.name).includes(NZ(k))));
-  if(tag||term.includes(" "))return list;
-  const hit=list.filter(p=>NZ(p.name).includes(NZ(term)));
-  return hit.length>=2&&hit.length>=list.length*.3?hit:list}
+  if(tag||GENERIC.has(term)||term.includes(" "))return list;
+  return list.filter(p=>NZ(p.name).includes(NZ(term)))
+}
 let searchedWalk=0,runId=0;
 async function doSearch(q,label){
   q=(q||"").trim();if(!q)return;label=label||q;closeOv();
@@ -448,10 +449,11 @@ const walkTxt=p=>p.eta!=null?`<span class="wk">徒歩${p.eta}分</span>`:`<span 
 const thumbOf=p=>p.photo?`<div class="th"><img src="${esc(p.photo)}" alt="" loading="lazy"></div>`:thumb(p);
 function infoTags(p){const d=whenDate()||new Date();const oa=p.oa||openAt(p,d);let h="";
   if(oa)h+=`<span class="tg ${oa.open?"op":"cl"}">${oa.open?(S.time==="now"||S.time==="any"?"営業中":S.time+" 営業"):"営業時間外"}<small>${esc(oa.txt)}</small></span>`;
-  else if(!p.g&&!p.demo)h+=`<span class="tg na">営業時間・価格は詳細で</span>`;
-  else h+=`<span class="tg na">営業時間不明</span>`;
+  else if(p.g||p.demo)h+=`<span class="tg na">営業時間不明</span>`;
   const pt=priceTxt(p.pr||priceOf(p));if(pt)h+=`<span class="tg pr">${esc(pt)}</span>`;
   if(p.rating)h+=`<span class="tg rt">★${esc(p.rating)}</span>`;
+  if(!p.g&&!p.demo&&p.type)h+=`<span class="tg">${esc(p.type)}</span>`;
+  if(!p.g&&!p.demo)h+=`<span class="tg na">営業時間は「詳細」で</span>`;
   return h}
 function cardBody(p){return `<div class="mn"><div class="nm">${esc(p.name)}</div><div class="stl"><span class="stn"><i style="background:${p.st.lines[0].color}"></i>${esc(p.st.n)}駅</span>${walkTxt(p)}</div><div class="tgs">${infoTags(p)}</div></div>`}
 function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
@@ -461,9 +463,9 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   if(!results){const sl=slot();el.innerHTML=`<div class="msg"><b>${sl.lab}、なにか寄っていく？</b><div class="qk">${sl.tags.map(x=>`<button class="ch" data-tag="${esc(x)}">${esc(x)}</button>`).join("")}</div><span class="sm2">区間の${stations().length}駅から、歩いて行ける場所だけを近い順に出します。</span></div>`;return}
   const f=visible();const o=origin();
   let h=warn?`<div class="warn">${esc(warn)}</div>`:"";
-  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
+  h+=`<div class="sh"><span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":"区間ぜんぶ"}・${esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" id="listBtn">リスト</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
-  if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内には見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<br><button class="ch w" id="walkBtn2" style="margin-top:10px">条件を変える</button></div>`;
+  if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<br><button class="ch w" id="walkBtn2" style="margin-top:10px">条件を変える</button></div>`;
   else h+=`<div id="car">${f.map(p=>`<button class="cc" data-id="${esc(p.id)}">${thumbOf(p)}${cardBody(p)}</button>`).join("")}</div>`;
   el.innerHTML=h;observeCards();
 }
@@ -476,7 +478,7 @@ function cardLook(id){if(laCard){try{laCard.v.destroy()}catch(e){}if(laCard.box)
     v.addEventListener("error",()=>{if(laCard&&laCard.v===v){try{v.destroy()}catch(e){}box.innerHTML=keep;laCard=null}})}catch(e){box.innerHTML=keep}}
 let io=null;
 function observeCards(){if(io)io.disconnect();const car=$("car");if(!car)return;
-  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(visible().find(p=>p.id===id));cardLook(id)}}},{root:car,threshold:[.7]});
+  io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.7){const id=e.target.dataset.id;if(sel!==id){sel=id;for(const c of car.children)c.classList.toggle("on",c.dataset.id===id);drawPins();panTo(visible().find(p=>p.id===id))}}},{root:car,threshold:[.7]});
   for(const c of car.children)io.observe(c)}
 function pickPin(id){sel=id;const c=document.querySelector(`.cc[data-id="${CSS.escape(id)}"]`);if(c)c.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});drawPins()}
 
@@ -577,12 +579,12 @@ $("ovPre").addEventListener("submit",e=>{e.preventDefault();const v=$("qIn").val
 /* 徒歩・並び順 */
 function openWalk(){openOv("walk","しぼり込み");ovClose=()=>{if(S.q&&S.walk>searchedWalk)doSearch(S.q,S.ql);else{drawBase();render();fitMap()}};renderWalk()}
 function renderWalk(){const seg=(k,arr)=>`<div class="seg">${arr.map(([v,l])=>`<button data-f="${k}" data-v="${v}" aria-pressed="${String(S[k])===String(v)}">${l}</button>`).join("")}</div>`;
-  const hasData=useG||!S.key;
+  const hasData=useG||!useMK;
   $("ovB").innerHTML=`<div class="lbl">駅から歩いて</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"15分"]])}
-  <div class="lbl">開いている時間</div><select class="inp" id="tSel"${hasData?"":" disabled"}>${TIMES.map(([k,l])=>`<option value="${k}"${k===S.time?" selected":""}>${k==="now"||k==="any"?l:"今日 "+l+" に開いている"}</option>`).join("")}</select>
-  <div class="lbl">予算</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}
+  ${hasData?`<div class="lbl">開いている時間</div><select class="inp" id="tSel">${TIMES.map(([k,l])=>`<option value="${k}"${k===S.time?" selected":""}>${k==="now"||k==="any"?l:"今日 "+l+" に開いている"}</option>`).join("")}</select>
+  <div class="lbl">予算</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}`:`<div class="lbl">開いている時間・予算</div><p class="note" style="margin-top:0">今のAppleの地図では使えません（Appleが営業時間・価格のデータを出していないため）。設定でGoogleのキーを入れると使えます。</p>`}
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
-  <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。営業時間・価格でしぼるには、設定でGoogleのキーを入れてください。":"営業時間・価格でしぼるには、設定でGoogleのキーを入れてください。"}</p>`}
+  <p class="note">${useG?"営業時間と価格はGoogleマップのデータです。徒歩の時間は直線距離からの目安です。":useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。":"デモ表示です。"}</p>`}
 
 /* 路線 */
 function openLines(){openOv("lines","定期の区間");const l0=JSON.stringify([S.lines,S.rng]);
