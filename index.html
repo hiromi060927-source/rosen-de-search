@@ -405,6 +405,7 @@ function visible(){const o=origin();
   if(freeTerm&&base.length){const k=NZ(freeTerm);const hit=base.filter(p=>NZ(p.name).includes(k));
     if(hit.length&&hit.length>=Math.min(3,base.length*.2))base=hit;          // 店名に入っている＝固有名詞
     else{const hd=brandHead(base);if(hd)base=base.filter(p=>headOf(p.name)===hd||NZ(p.name).includes(hd))}}   // 英字表記のチェーンなど
+  if(catStrict)base=base.filter(p=>p.demo||(p.hpOK&&catStrict.hp)||catMatch(p.name,catStrict));
   if(catRule&&base.length){const top=base.filter(p=>p.rk===0&&p.cat);const c={};for(const p of top)c[p.cat]=(c[p.cat]||0)+1;
     const dom=new Set(Object.keys(c).filter(k=>c[k]>=Math.max(2,top.length*.25)));const ws=catRule.map(NZ);
     if(dom.size)base=base.filter(p=>p.hpOK||p.demo||ws.some(w=>NZ(p.name).includes(w))||dom.has(p.cat))}
@@ -544,6 +545,58 @@ const SYN={"居酒屋":["居酒屋","焼き鳥","酒場","立ち飲み"],"カフ
   "うどん":["うどん","そば"],"そば":["そば","うどん"],"中華":["中華料理","餃子"],"カレー":["カレー"],"スイーツ":["スイーツ","ケーキ"],"定食":["定食","食堂"],"牛丼":["牛丼"],
   "ハンバーガー":["ハンバーガー","バーガー"],"ドラッグストア":["ドラッグストア","薬局"],"スーパー":["スーパー","スーパーマーケット"],"100均":["100円ショップ","ダイソー"]};
 let freeTerm=null,hpP=null,catRule=null;
+/* ---------- 種類の言葉ごとの「それらしい店名」辞書（精度のため） ----------
+   q: 実際に検索する言葉 / kw: 店名にこれが入っていればその種類 / ng: 入っていたら除外 / hp: ホットペッパーのジャンル */
+const CAT={
+ "古着":{q:["古着屋","古着","ヴィンテージ","セカンドストリート"],kw:["古着","ヴィンテージ","ビンテージ","vintage","used","セカンドストリート","2nd street","second street","セカスト","トレファク","トレジャーファクトリー","ジャンブルストア","ラグタグ","ragtag","ベクトル","vector","カインドオル","kindal","ドンドンダウン","dondon down","フクサコ","thrift","スリフト","古衣","リユースウェア","ブランディア"],ng:["買取","質","金券","チケット","携帯","スマホ","家電","家具"]},
+ "本屋":{q:["本屋","書店","ブックストア"],kw:["書店","本屋","書房","書籍","ブックス","books","ブックストア","bookstore","紀伊國屋","紀伊国屋","ジュンク堂","蔦屋","tsutaya","文教堂","未来屋","くまざわ","丸善","喜久屋","大垣書店","ブックオフ","bookoff","book off","宮脇書店","旭屋","水嶋書房"],ng:["買取"]},
+ "漫画喫茶":{q:["漫画喫茶","ネットカフェ","快活club"],kw:["漫画","マンガ","まんが","コミック","ネットカフェ","ネットカフェ","快活","自遊空間","ポパイ","アプレシオ","ゲラゲラ","メディアカフェ","まんぼう","hailey"],ng:[]},
+ "カラオケ":{q:["カラオケ"],kw:["カラオケ","karaoke","ジャンカラ","ジャンボカラオケ","ビッグエコー","big echo","まねきねこ","カラオケ館","コート・ダジュール","jjclub","バンバン","カラオケ本舗"],ng:[]},
+ "映画館":{q:["映画館","シネマ"],kw:["シネマ","cinema","映画","toho","movix","109シネマズ","ユナイテッド","シアター","theater","theatre"],ng:[]},
+ "ドラッグストア":{q:["ドラッグストア","薬局"],kw:["ドラッグ","drug","薬局","薬店","くすり","マツモトキヨシ","マツキヨ","スギ薬局","ウエルシア","ココカラ","ダイコク","サンドラッグ","コクミン","ツルハ","キリン堂","ライフォート","クリエイト","セガミ","アカカベ","ドラッグセガミ"],ng:[]},
+ "スーパー":{q:["スーパー","スーパーマーケット"],kw:["スーパー","マーケット","market","イオン","aeon","関西スーパー","阪急オアシス","オアシス","コープ","万代","業務スーパー","ダイエー","イズミヤ","フレスコ","玉出","西友","マックスバリュ","ラ・ムー","オーケー","成城石井","ライフ ","ライフ　","イカリ","デイリーカナート","トーホー","コノミヤ","サボイ","ジャパン","ロピア","光洋","グルメシティ","食品館","生鮮館"],ng:["フィット","ジム","ネイル","美容"]},
+ "100均":{q:["100円ショップ","ダイソー","セリア"],kw:["ダイソー","daiso","セリア","seria","キャンドゥ","cando","can do","ワッツ","watts","100円","百円","ミーツ","スリーコインズ","3coins"],ng:[]},
+ "花屋":{q:["花屋","フラワーショップ"],kw:["花","フラワー","flower","florist","フローリスト","グリーン","ガーデン"],ng:["花火","カフェ","バー"]},
+ "眼鏡":{q:["メガネ","眼鏡店"],kw:["メガネ","眼鏡","めがね","jins","ジンズ","zoff","ゾフ","眼鏡市場","パリミキ","メガネスーパー","optical","オプティカル","アイウェア","eyewear","メガネのアイガン","金鳳堂"],ng:[]},
+ "雑貨":{q:["雑貨屋","雑貨"],kw:["雑貨","ロフト","loft","ハンズ","hands","3coins","スリーコインズ","フランフラン","francfranc","無印","muji","ヴィレッジヴァンガード","village vanguard","ナチュラルキッチン","salut","サルート","アフタヌーンティー","afternoon tea","ショップ","shop","store","ストア"],ng:["買取","携帯","スマホ","ドコモ","au ","ソフトバンク","質"]},
+ "家電":{q:["家電量販店","家電"],kw:["家電","電機","電器","でんき","ヨドバシ","ビックカメラ","bic camera","エディオン","edion","ジョーシン","joshin","ケーズ","ヤマダ","ノジマ","コジマ"],ng:["買取"]},
+ "美容院":{q:["美容院","美容室","ヘアサロン"],kw:["美容","ヘア","hair","サロン","salon","カット","cut","barber","バーバー","理容","髪"],ng:["ネイル","まつ","エステ","脱毛"]},
+ "パン屋":{q:["パン屋","ベーカリー"],kw:["パン","ベーカリー","bakery","ブーランジェリー","boulangerie","ベーグル","bagel","サンドイッチ"],ng:[]},
+ "スイーツ":{q:["ケーキ屋","スイーツ","洋菓子"],kw:["ケーキ","スイーツ","sweets","パティスリー","patisserie","pâtisserie","洋菓子","菓子","ドーナツ","donut","クレープ","タルト","プリン","チーズケーキ","シュークリーム","マカロン","ジェラート","アイス","パフェ","和菓子","甘味"],ng:[]},
+ "焼肉":{q:["焼肉","ホルモン"],kw:["焼肉","焼き肉","やきにく","yakiniku","ホルモン","牛角","叙々苑","焼肉きんぐ","安楽亭","ジンギスカン","カルビ","炭火焼","肉","ステーキ"],ng:[],hp:"G008"},
+ "寿司":{q:["寿司","回転寿司"],kw:["寿司","鮨","すし","スシ","sushi","スシロー","くら寿司","はま寿司","かっぱ寿司","元気寿司","魚べい","がってん"],ng:[]},
+ "中華":{q:["中華料理","餃子"],kw:["中華","餃子","ぎょうざ","ギョーザ","王将","飯店","菜館","酒家","楼","チャイニーズ","chinese","点心","小籠包","担々麺","麻婆"],ng:[],hp:"G007"},
+ "カレー":{q:["カレー"],kw:["カレー","curry","ココイチ","coco壱","カリー","スパイス","インド","ネパール","タンドール"],ng:[]},
+ "うどん":{q:["うどん","そば"],kw:["うどん","饂飩","そば","蕎麦","丸亀","はなまる","讃岐","さぬき","麺"],ng:["ラーメン"]},
+ "牛丼":{q:["牛丼"],kw:["牛丼","吉野家","すき家","松屋","なか卯","丼"],ng:[]},
+ "ハンバーガー":{q:["ハンバーガー","バーガー"],kw:["バーガー","burger","マクドナルド","mcdonald","モスバーガー","ロッテリア","フレッシュネス","バーガーキング","ウェンディーズ","シェイクシャック"],ng:[]},
+ "焼き鳥":{q:["焼き鳥","焼鳥"],kw:["焼鳥","焼き鳥","やきとり","ヤキトリ","鳥貴族","串","鶏","とり"],ng:[]},
+ "定食":{q:["定食","食堂"],kw:["定食","食堂","めし","飯","大戸屋","やよい軒","まいどおおきに","ごはん","おばんざい"],ng:[]},
+ "お好み焼き":{q:["お好み焼き","たこ焼き"],kw:["お好み焼","たこ焼","たこやき","もんじゃ","鉄板","粉もん","千房","鶴橋風月","風月","ぼてぢゅう","道とん堀"],ng:[],hp:"G016"},
+ "イタリアン":{q:["イタリアン","パスタ","ピザ"],kw:["イタリア","トラットリア","trattoria","オステリア","osteria","リストランテ","パスタ","pasta","ピザ","pizza","ピッツァ","サイゼリヤ","バール","bar "],ng:[],hp:"G006"},
+ "バー":{q:["バー","ダイニングバー"],kw:["バー","bar","bal","バル","pub","パブ","酒場","ワイン","wine","ハイボール","ビア","beer"],ng:["バーガー","バーバー","barber"],hp:"G012"},
+};
+const CATALIAS={"古着屋":"古着","古着":"古着","ヴィンテージ":"古着","ビンテージ":"古着","古着ショップ":"古着","リユース":"古着",
+ "本屋":"本屋","書店":"本屋","本":"本屋","ブックストア":"本屋","古本":"本屋","古本屋":"本屋",
+ "漫画喫茶":"漫画喫茶","マンガ喫茶":"漫画喫茶","まんが喫茶":"漫画喫茶","漫喫":"漫画喫茶","ネットカフェ":"漫画喫茶","ネカフェ":"漫画喫茶",
+ "カラオケ":"カラオケ","映画館":"映画館","映画":"映画館","シネマ":"映画館",
+ "ドラッグストア":"ドラッグストア","ドラスト":"ドラッグストア","薬局":"ドラッグストア","薬屋":"ドラッグストア",
+ "スーパー":"スーパー","スーパーマーケット":"スーパー","100均":"100均","百均":"100均","100円ショップ":"100均",
+ "花屋":"花屋","花":"花屋","フラワーショップ":"花屋","眼鏡":"眼鏡","メガネ":"眼鏡","めがね":"眼鏡","眼鏡屋":"眼鏡","メガネ屋":"眼鏡",
+ "雑貨":"雑貨","雑貨屋":"雑貨","家電":"家電","家電量販店":"家電","電気屋":"家電",
+ "美容院":"美容院","美容室":"美容院","ヘアサロン":"美容院","床屋":"美容院","散髪":"美容院",
+ "パン屋":"パン屋","パン":"パン屋","ベーカリー":"パン屋","ケーキ":"スイーツ","ケーキ屋":"スイーツ","スイーツ":"スイーツ","洋菓子":"スイーツ","甘いもの":"スイーツ",
+ "焼肉":"焼肉","焼き肉":"焼肉","ホルモン":"焼肉","寿司":"寿司","すし":"寿司","鮨":"寿司","回転寿司":"寿司",
+ "中華":"中華","中華料理":"中華","餃子":"中華","カレー":"カレー","うどん":"うどん","そば":"うどん","蕎麦":"うどん",
+ "牛丼":"牛丼","ハンバーガー":"ハンバーガー","バーガー":"ハンバーガー","焼き鳥":"焼き鳥","焼鳥":"焼き鳥","やきとり":"焼き鳥",
+ "定食":"定食","食堂":"定食","お好み焼き":"お好み焼き","たこ焼き":"お好み焼き","粉もん":"お好み焼き",
+ "イタリアン":"イタリアン","パスタ":"イタリアン","ピザ":"イタリアン","バー":"バー","バル":"バー","ワインバー":"バー"};
+function catKey(term){const t=String(term||"").normalize("NFKC").trim();if(CATALIAS[t])return CATALIAS[t];
+  const s=t.replace(/(屋さん|屋|店|ショップ|さん)$/,"");return CATALIAS[s]||null}
+function catMatch(name,c){const n=" "+String(name||"").normalize("NFKC").toLowerCase()+" ";
+  if(c.ng.some(w=>n.includes(w.toLowerCase())))return false;return c.kw.some(w=>n.includes(w.toLowerCase()))}
+let catStrict=null;
+
 /* 店名の「支店名を除いた部分」 例：LIFE FIT 十三店 → lifefit */
 function headOf(n){let tk=String(n||"").normalize("NFKC").toLowerCase().split(/[\s・\-–—|｜()（）【】]+/).filter(Boolean);
   if(tk.length>1&&/(店|駅前|駅|前|ビル|号館|支店|本店|口)$|^\d/.test(tk[tk.length-1]))tk=tk.slice(0,-1);return tk.join("")}
@@ -564,7 +617,7 @@ function hpGet(params){return new Promise(res=>{const cb="__hp"+(++hpN);const sc
   window[cb]=d=>fin(d&&d.results&&d.results.shop||[]);
   sc.src="https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?key="+HPK+"&format=jsonp&callback="+cb+"&count=100&"+new URLSearchParams(params);
   sc.onerror=()=>fin(null);document.head.appendChild(sc);setTimeout(()=>fin(null),8000)})}
-function hpPlan(term,tag){const l=tag&&tag.l;
+function hpPlan(term,tag){const l=tag&&tag.l;if(catStrict)return catStrict.hp?{genre:catStrict.hp}:null;
   if(l==="カフェ")return {genre:"G014"};if(l==="ラーメン")return {genre:"G013"};if(l==="居酒屋")return {genre:"G001"};if(l==="ランチ")return {lunch:1};
   if(tag)return null;return {keyword:term}}
 const hpRange=w=>w<=3?1:w<=6?2:3;
@@ -610,9 +663,11 @@ async function doSearch(q,label){
       if(okG?estMin(bd)>walk:bd/80>walk)continue;
       results.push(Object.assign(p,{st:best,sd:bd,eta:null}))}
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(my!==runId)return;if(results.length)busy=false;render();if(!fitted&&results.length>=3){fitted=true;fitMap()}})};
-  catRule=!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?(SYN[label]||SYN[term]||[term]):null;
+  const ck=!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?catKey(label||term)||catKey(term):null;catStrict=ck?CAT[ck]:null;
+  catRule=!catStrict&&!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?(SYN[label]||SYN[term]||[term]):null;
   freeTerm=!tag&&!GENERIC.has(term)&&!SYN[term]&&!term.includes(" ")&&!BRANDS[term]&&!BRANDS[NZ(term)]?term:null;
-  const vars=(tag&&tag.names)||BRANDS[term]?[term]:(SYN[label]||SYN[term]||[term]);
+  if(catStrict)freeTerm=null;
+  const vars=catStrict?catStrict.q:(tag&&tag.names)||BRANDS[term]?[term]:(SYN[label]||SYN[term]||[term]);
   if(okG)await searchGoogle(term,tag,sts,add);
   else if(ok){hpP=searchHP(term,tag,sts);const jobs=[];for(const v of vars){jobs.push([v,tag&&tag.cats||null]);if(tag&&tag.cats)jobs.push([v,null])}
     await searchReal(jobs[0][0],jobs[0][1],sts,list=>{add(list)});prog=.5;if(my!==runId)return;
