@@ -612,11 +612,13 @@ function refine(term,tag,list){
 
 /* ---------- ホットペッパー グルメ（飲食店の営業時間・予算・Wi-Fi） ---------- */
 const HPK="6d60d086ab144716";let hpN=0,hpUsed=false;
-function hpGet(params){return new Promise(res=>{const cb="__hp"+(++hpN);const sc=document.createElement("script");let done=false;
-  const fin=v=>{if(done)return;done=true;window[cb]=()=>{};sc.remove();res(v)};
-  window[cb]=d=>fin(d&&d.results&&d.results.shop||[]);
-  sc.src="https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?key="+HPK+"&format=jsonp&callback="+cb+"&count=100&"+new URLSearchParams(params);
-  sc.onerror=()=>fin(null);document.head.appendChild(sc);setTimeout(()=>fin(null),8000)})}
+/* ホットペッパーはブラウザから直接呼べない（JSONP非対応・CORS不明）ので、中継（Cloudflare Workers）を通す。直接呼べればそれを使う */
+const HP_PROXY="";let hpDirect=true;
+async function hpGet(params){const q=new URLSearchParams({...params,count:100,format:"json"});
+  const get=async url=>{const c=new AbortController();const tm=setTimeout(()=>c.abort(),8000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)return null;const d=await r.json();return d&&d.results&&d.results.shop||(d&&d.results&&d.results.error?null:[])}finally{clearTimeout(tm)}};
+  if(HP_PROXY){try{const v=await get(HP_PROXY+"?"+q);if(v)return v}catch(e){}}
+  if(hpDirect){try{q.set("key",HPK);return await get("https://webservice.recruit.co.jp/hotpepper/gourmet/v1/?"+q)}catch(e){hpDirect=false}}
+  return null}
 function hpPlan(term,tag){const l=tag&&tag.l;if(catStrict)return catStrict.hp?{genre:catStrict.hp}:null;
   if(l==="カフェ")return {genre:"G014"};if(l==="ラーメン")return {genre:"G013"};if(l==="居酒屋")return {genre:"G001"};if(l==="ランチ")return {lunch:1};
   if(tag)return null;return {keyword:term}}
@@ -931,7 +933,7 @@ function renderWalk(){const dis=!hasData();
   $("ovB").innerHTML=`<div class="lbl">駅から徒歩</div>${seg("walk",[[3,"3分"],[5,"5分"],[10,"10分"],[15,"指定なし"]])}
   <div class="lbl">価格帯（1人あたり）</div>${seg("budget",[[0,"指定なし"],[1000,"〜¥1,000"],[2000,"〜¥2,000"],[3000,"〜¥3,000"]])}
   <div class="lbl">設備</div><div class="seg"><button data-tg="wifi" aria-pressed="${!!S.wifi}">Wi-Fiあり</button></div>
-  <p class="note" style="margin-top:6px">価格帯・Wi-Fi・営業時間は、ホットペッパーに載っている飲食店だけ分かります。条件を付けると、情報のある店だけが出ます。</p>
+  <p class="note" style="margin-top:6px">価格帯・Wi-Fi・営業時間は、ホットペッパーに載っている飲食店だけ分かります。条件を付けると、情報のある店だけが出ます。${hpFail&&hpFail>0?"<b>いまホットペッパーにつながっていないため、この条件を付けると0件になります。</b>":""}</p>
 
   <div class="lbl">並び順</div>${seg("sort",[["near","現在地から近い"],["station","駅から近い"]])}
   <p class="note">${useMK?"徒歩の時間は、Appleの経路検索による駅からの実際の歩く時間です。営業時間や価格は、各店の「詳細」からGoogleで確認できます。":"デモ表示です。"}</p>
