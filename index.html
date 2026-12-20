@@ -111,7 +111,8 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .cnt b{color:var(--acc)}
 .sh .sp{flex:1}
 .lb{background:var(--bg);border-radius:999px;padding:0 14px;height:32px;font-size:12px;font-weight:700;box-shadow:0 2px 10px #0002;flex:none}
-#sheet.cmpm{top:50%;transition:top .25s}#sheet.cmpm.tall{top:12%}#sheet.cmpm.low{top:calc(100% - 150px)}
+#sheet.cmpm{top:50%;transition:top .28s cubic-bezier(.2,.8,.2,1)}#sheet.cmpm.tall{top:0;border-radius:0}#sheet.cmpm.low{top:calc(100% - 150px)}#sheet.cmpm.drag{transition:none}
+#sheet.cmpm .grab,#sheet.cmpm .sh{touch-action:none}.grab{height:26px!important}
 .grab{display:block;width:100%;height:18px;margin-top:-8px;flex:none}.grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 0}
 #sheet.cmpm{display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px #0002;pointer-events:auto;padding-top:10px}
 #sheet.cmpm .sh{margin:0 12px 6px;flex:none}.sh.sc .cnt{background:none;box-shadow:none;padding:0}
@@ -1152,12 +1153,25 @@ $("chips").addEventListener("click",e=>{const o=e.target.closest("[data-off]");
   const b=e.target.closest("[data-hq]");if(!b)return;const v=b.dataset.hq;
   if(S.ql===v)return clearSearch();const tg=TAGS.find(x=>x.l===v);tg?doSearch(tg.q,tg.l):doSearch(v)});
 $("strip").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)toggleSt(b.dataset.st)});
+
+/* 一覧シートを指で上下に動かす（下・半分・全画面の3段に吸い付く） */
+(()=>{const sh=$("sheet");let st=null;
+  const H=()=>sh.parentElement.clientHeight;
+  const snap=(name)=>{sh.classList.remove("drag","tall","low");sh.style.top="";if(name==="tall")sh.classList.add("tall");if(name==="low")sh.classList.add("low")};
+  sh.addEventListener("pointerdown",e=>{if(!sh.classList.contains("cmpm"))return;const g=e.target.closest("#grab,.sh");if(!g||e.target.closest("button:not(#grab),a"))return;
+    st={y:e.clientY,top:sh.offsetTop,t:performance.now(),moved:false,id:e.pointerId};try{sh.setPointerCapture(e.pointerId)}catch(_){}});
+  sh.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;const dy=e.clientY-st.y;if(Math.abs(dy)>4)st.moved=true;if(!st.moved)return;
+    sh.classList.add("drag");sh.style.top=Math.max(0,Math.min(H()-120,st.top+dy))+"px";e.preventDefault()});
+  const end=e=>{if(!st||e.pointerId!==st.id)return;const s0=st;st=null;
+    if(!s0.moved){if(e.target.closest("#grab")){const cur=sh.classList.contains("tall")?"tall":sh.classList.contains("low")?"low":"mid";snap(cur==="low"?"mid":cur==="mid"?"tall":"low")}return}
+    const top=sh.offsetTop,h=H(),v=(e.clientY-s0.y)/Math.max(1,performance.now()-s0.t);
+    let name=v<-.5?(top>h*.5?"mid":"tall"):v>.5?(top<h*.5?"mid":"low"):top<h*.25?"tall":top<h*.7?"mid":"low";snap(name)};
+  sh.addEventListener("pointerup",end);sh.addEventListener("pointercancel",end)})();
 $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return openWalk();
   const fv=e.target.closest("[data-fav]");if(fv)return toggleFav(fv.dataset.fav);
   const wd=e.target.closest("[data-widen]");if(wd){S.walk=+wd.dataset.widen;save();if(S.walk>searchedWalk)return doSearch(S.q,S.ql);sel=null;render();return fitMap()}
   if(e.target.closest("[data-allst]")){focusSt=null;drawBase();render();return fitMap()}
   const tb=e.target.closest("[data-tag]");if(tb){const tg=TAGS.find(x=>x.l===tb.dataset.tag);if(tg)return doSearch(tg.q,tg.l)}if(e.target.closest("#listBtn"))return openList();if(e.target.closest(".gb"))return;
-  if(e.target.closest("#grab")){const s=$("sheet");const st=s.classList.contains("tall")?"mid":s.classList.contains("low")?"tall":"low";s.classList.toggle("tall",st==="tall");s.classList.toggle("low",st==="low");return}
   const md=e.target.closest("[data-mode]");if(md){S.mode=md.dataset.mode;save();render();return}
   const dr=e.target.closest("[data-dir]");if(dr){S.dir=dr.dataset.dir;save();render();return}
   const mo=e.target.closest("[data-more]");if(mo){openSt.add(mo.dataset.more);render();return}
