@@ -39,10 +39,22 @@ with sync_playwright() as p:
     pg.route("https://cdn.apple-mapkit.com/**", lambda r: r.fulfill(path=os.path.join(HERE, "mock-mapkit.js"), content_type="application/javascript"))
     pg.route("**/webservice.recruit.co.jp/**", lambda r: r.fulfill(body=json.dumps(HP, ensure_ascii=False), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}))
     pg.goto("file://" + page_path); pg.wait_for_timeout(1200)
-    pg.fill("#rFrom", "十三"); pg.click('[data-rs="rFrom|十三"]'); pg.fill("#rTo", "淡路"); pg.click('[data-rs="rTo|淡路"]'); pg.wait_for_timeout(300)
+    pg.fill("#rFrom", "十三"); pg.click('#rSug .rsg:has(b:text-is("十三"))'); pg.fill("#rTo", "淡路"); pg.click('#rSug .rsg:has(b:text-is("淡路"))'); pg.wait_for_timeout(300)
     pg.click("#rOk"); pg.wait_for_timeout(200)
     check("区間の登録で種別ボタンが出る", pg.locator('[data-kind="0|特急"]').count() == 1)
-    pg.click("#rDone"); pg.wait_for_timeout(400)
+    import time
+    def plan(a, b):
+        if pg.locator("#rAdd").count(): pg.click("#rAdd"); pg.wait_for_timeout(200)
+        pg.fill("#rFrom", a); pg.click('#rSug .rsg:has(b:text-is("%s"))' % a); pg.fill("#rTo", b); pg.click('#rSug .rsg:has(b:text-is("%s"))' % b)
+        t0 = time.time(); pg.wait_for_selector("#rPrev .rpv", timeout=15000); ms = (time.time() - t0) * 1000
+        txt = pg.evaluate('document.getElementById("rPrev").innerText'); return txt, ms
+    txt, ms = plan("渋谷", "池袋"); check("全国：渋谷→池袋の経路（%dms）" % ms, ("山手線" in txt or "副都心線" in txt) and ms < 4000, txt[:200].replace("\n"," "))
+    txt, ms = plan("名古屋", "栄"); check("全国：名古屋→栄の経路", "東山線" in txt, txt[:200].replace("\n"," "))
+    txt, ms = plan("博多", "天神"); check("全国：博多→天神の経路", "空港線" in txt, txt[:120])
+    pg.fill("#rFrom", ""); pg.fill("#rTo", ""); pg.click("#ovX"); pg.wait_for_timeout(300)
+    pg.click("#lineBtn"); pg.wait_for_timeout(300)
+    if pg.locator("#rDone").count(): pg.click("#rDone")
+    pg.wait_for_timeout(400)
     def search(q):
         pg.click("#qBtn"); pg.wait_for_timeout(200); pg.fill("#qIn", q); pg.click("#ovGo"); pg.wait_for_timeout(3500)
         for _ in range(4):
