@@ -1,0 +1,72 @@
+"""路線DEサーチの自動テスト（Appleの地図とホットペッパーは偽物に差し替えて動かす）
+使い方: python tests/e2e.py index.html
+"""
+import json, os, re, subprocess, sys, tempfile
+from playwright.sync_api import sync_playwright
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else "index.html"
+HERE = os.path.dirname(os.path.abspath(__file__))
+html = open(SRC, encoding="utf-8").read()
+html = html.replace("function loadMK(){", 'function loadMK(){S.key=S.key||"test";', 1)
+page_path = os.path.join(tempfile.mkdtemp(), "app.html")
+open(page_path, "w", encoding="utf-8").write(html)
+
+HP = {"results": {"shop": [{"id": "J1", "name": "炭火酒場 ひろ", "lat": "34.7215", "lng": "135.4865", "address": "大阪市淀川区十三",
+      "genre": {"code": "G001", "name": "居酒屋"}, "budget": {"name": "2001～3000円"}, "open": "月～日: 17:00～翌1:00", "close": "なし",
+      "wifi": "あり", "photo": {"mobile": {"l": ""}}, "urls": {"pc": ""}}]}}
+fails = []
+def check(name, ok, info=""):
+    print(("OK  " if ok else "NG  ") + name + ("" if ok else "  " + str(info)))
+    if not ok: fails.append(name)
+
+# 1) 言葉の読み解き（2万通り）
+nz = re.search(r"const NZ=.*?;\n", html).group(0)
+dict_js = re.search(r"const DICT=\{.*?\};", html, re.S).group(0)
+pq = html[html.index("function parseQ(raw)"):html.index("let brandStrict=null")]
+js = nz + dict_js + "\n" + pq + r"""
+let bad=0,none=0;for(const f of process.argv.slice(2)){for(const [q,e] of require(f)){const r=parseQ(q);
+  if(!r||!r.kind){none++;continue}const g=r.kind+":"+r.key;if(g!==e&&!(e.startsWith("c:")&&g.startsWith("b:")))bad++}}
+console.log(JSON.stringify({bad,none}));"""
+jp = os.path.join(tempfile.mkdtemp(), "p.js"); open(jp, "w", encoding="utf-8").write(js)
+r = json.loads(subprocess.check_output(["node", jp, os.path.join(HERE, "queries1.json"), os.path.join(HERE, "queries2.json")]))
+check("言葉の読み解き 2万通り（読み違い50件未満・読めない10件未満）", r["bad"] < 50 and r["none"] < 10, r)
+
+# 2) 画面の動き
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.route("https://cdn.apple-mapkit.com/**", lambda r: r.fulfill(path=os.path.join(HERE, "mock-mapkit.js"), content_type="application/javascript"))
+    pg.route("**/webservice.recruit.co.jp/**", lambda r: r.fulfill(body=json.dumps(HP, ensure_ascii=False), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}))
+    pg.goto("file://" + page_path); pg.wait_for_timeout(1200)
+    pg.fill("#rFrom", "十三"); pg.click('[data-rs="rFrom|十三"]'); pg.fill("#rTo", "淡路"); pg.click('[data-rs="rTo|淡路"]'); pg.wait_for_timeout(300)
+    pg.click("#rOk"); pg.wait_for_timeout(200)
+    check("区間の登録で種別ボタンが出る", pg.locator('[data-kind="0|特急"]').count() == 1)
+    pg.click("#rDone"); pg.wait_for_timeout(400)
+    def search(q):
+        pg.click("#qBtn"); pg.wait_for_timeout(200); pg.fill("#qIn", q); pg.click("#ovGo"); pg.wait_for_timeout(3500)
+        for _ in range(4):
+            pg.evaluate('document.querySelectorAll("[data-more],[data-unk]").forEach(b=>b.click())'); pg.wait_for_timeout(150)
+        return pg.evaluate('document.getElementById("sheet").innerText')
+    t = search("古着屋"); check("古着屋：買取店を出さない", "買取" not in t and "セカンドストリート" in t, t[:200])
+    t = search("ライフフィット"); check("ライフフィット：他のジムを出さない", "LIFE FIT" in t and "エニタイム" not in t and "カーブス" not in t, t[:200])
+    t = search("ジム"); check("ジム：いろんなジムが出る", "エニタイム" in t and "カーブス" in t, t[:200])
+    t = search("焼肉"); check("焼肉：携帯ショップやコンビニを出さない", "ドコモ" not in t and "ファミリーマート" not in t, t[:200])
+    t = search("wifiあるカフェ"); check("wifiあるカフェ：チェーンのWi-Fiと分からない店の別枠", "Wi-Fi（チェーン）" in t and "分からない店" in t, t[:300])
+    S = json.loads(pg.evaluate('localStorage.getItem("rosen:v1")') or "{}")
+    check("言葉から条件（Wi-Fi）が付く", S.get("wifi") is True, S.get("wifi"))
+    pg.click('[data-off="wifi"]'); pg.wait_for_timeout(2500)
+    S = json.loads(pg.evaluate('localStorage.getItem("rosen:v1")') or "{}")
+    check("条件チップの✕で外せる", not S.get("wifi"), S.get("wifi"))
+    g = pg.locator("#grab").bounding_box(); x = g["x"] + g["width"] / 2; y = g["y"] + 10
+    pg.mouse.move(x, y); pg.mouse.down()
+    for i in range(1, 11): pg.mouse.move(x, y - 40 * i); pg.wait_for_timeout(16)
+    pg.mouse.up(); pg.wait_for_timeout(500)
+    check("一覧を上まで引っぱると全画面", "tall" in pg.evaluate('document.getElementById("sheet").className'))
+    pg.click("#condBtn"); pg.wait_for_timeout(300)
+    check("条件の画面に決定ボタン", pg.locator("#ovGo").count() == 1)
+    check("ページのエラーなし", not errs, errs[:3])
+    b.close()
+
+print("\n失敗: %d 件" % len(fails))
+sys.exit(1 if fails else 0)
