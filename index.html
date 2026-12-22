@@ -131,6 +131,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .cmore{display:block;margin:0 0 4px auto;font-size:12px;font-weight:700;color:var(--acc);padding:4px 6px}
 .cmore.wide{margin:6px auto;padding:10px 14px;border-radius:12px;background:var(--soft)}
 .crow.dim{opacity:.72}
+.cb2 .sn{color:var(--ink);font-weight:700;margin-right:6px}.cb2 .sn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lc);margin-right:4px;vertical-align:1px}
 .sumr{display:flex;gap:8px;overflow-x:auto;margin:2px -12px 12px;padding:0 12px;scrollbar-width:none}.sumr::-webkit-scrollbar{display:none}
 .sumr button{flex:none;min-width:118px;text-align:start;padding:10px 12px;border-radius:14px;background:var(--accs);display:flex;flex-direction:column;gap:1px}
 .sumr small{font-size:10px;font-weight:700;color:var(--acc)}.sumr b{font-size:15px}.sumr span{font-size:12px;color:var(--sub)}
@@ -809,7 +810,7 @@ function cardBody(p){return `${p.photo?`<img class="cph" src="${esc(p.photo)}" a
 
 /* ---------- 駅ごとに比べる（帰り道の順） ---------- */
 let openSt=new Set(),showPassed=false;
-function crRow(p,best,dim){const pt=priceTxt(p.price)+(p.pest&&p.price?"（目安）":"");const bits=[`<b class="w">徒歩${walkOf(p)}分</b>`];
+function crRow(p,best,dim){const pt=priceTxt(p.price)+(p.pest&&p.price?"（目安）":"");const bits=[`<span class="sn" style="--lc:${p.st.lines[0].color}">${esc(p.st.n)}</span><b class="w">徒歩${walkOf(p)}分</b>`];
   if(p.hp&&p.hp.hrs)bits.push("🕐 "+esc(p.hp.hrs));if(pt)bits.push(`<span class="y">${esc(pt)}</span>`);if(p.wifi)bits.push(p.west?"Wi-Fi（チェーン）":"Wi-Fi");
   return `<div class="crow${p.id===sel?" on":""}${dim?" dim":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy">`:`<span class="ci">${esc((p.name||"?").slice(0,1))}</span>`}
   <div class="cm"><div class="cn">${best?`<em>いちばん近い</em>`:""}${esc(p.name)}</div><div class="cb2">${bits.join("<i>・</i>")}</div></div>
@@ -817,17 +818,16 @@ function crRow(p,best,dim){const pt=priceTxt(p.price)+(p.pest&&p.price?"（目�
 function cmpHTML(f){const by={};for(const p of f)(by[p.st.n]=by[p.st.n]||[]).push(p);
   for(const k in by)by[k].sort((a,b)=>walkOf(a)-walkOf(b)||a.sd-b.sd);
   const best=f.slice().sort((a,b)=>walkOf(a)-walkOf(b)||a.sd-b.sd)[0];
-  let sts=routeSts();let passed=[];
-  if(here&&!focusSt&&sts.length>2){let k=0,bd=1e9;sts.forEach((s,i)=>{const d=dist(here,s);if(d<bd){bd=d;k=i}});if(bd<3000&&k>0){passed=sts.slice(0,k);sts=sts.slice(k)}}
-  const block=s=>{const ps=by[s.n];if(!ps)return "";const open=openSt.has(s.n)||!!focusSt;const show=open?ps:ps.slice(0,2);
-    return `<section class="cs"><div class="csh" style="--lc:${s.lines[0].color}"><i></i><b>${esc(s.n)}</b><span>${ps.length}件</span></div>${show.map(p=>crRow(p,best&&p.id===best.id)).join("")}${ps.length>2&&!open?`<button class="cmore" data-more="${esc(s.n)}">ほか${ps.length-2}件</button>`:""}</section>`};
+  // 駅の順番：現在地に近い駅から（現在地が分からなければ区間の順）
+  let sts=routeSts().slice();if(here)sts.sort((a,b)=>dist(here,a)-dist(here,b));let passed=[];
+  const block=s=>(by[s.n]||[]).map(p=>crRow(p,best&&p.id===best.id)).join("");
   let h="";
   if(!focusSt){const cnt=Object.entries(by).filter(([n])=>sts.some(s=>s.n===n));
     if(cnt.length>=2){const most=cnt.slice().sort((a,b)=>b[1].length-a[1].length)[0];
       const near=cnt.map(([n,ps])=>[n,walkOf(ps[0])]).sort((a,b)=>a[1]-b[1])[0];
       const cheap=cnt.map(([n,ps])=>[n,Math.min(...ps.map(p=>p.pr?(p.pr.hi!=null?p.pr.hi:p.pr.lo):1e9))]).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1])[0];
       h+=`<div class="sumr"><button data-gost="${esc(most[0])}"><small>店がいちばん多い</small><b>${esc(most[0])}</b><span>${most[1].length}件</span></button><button data-gost="${esc(near[0])}"><small>駅からいちばん近い</small><b>${esc(near[0])}</b><span>徒歩${near[1]}分</span></button>${cheap?`<button data-gost="${esc(cheap[0])}"><small>いちばん安い</small><b>${esc(cheap[0])}</b><span>〜¥${cheap[1].toLocaleString()}</span></button>`:""}</div>`}}
-  h+=sts.map(block).join("");
+  h+=`<div class="clist">${sts.map(block).join("")}</div>`;
   const pc=passed.filter(s=>by[s.n]).length;
   if(lastUnknown.length&&(S.budget||S.wifi)){const what=[S.budget?"予算":"",S.wifi?"Wi-Fi":""].filter(Boolean).join("・");
     h+=showUnknown?`<div class="cpass">${what}が分からない店（条件に合うかは「詳細」で確認）</div>`+lastUnknown.slice().sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>crRow(p,false,true)).join(""):`<button class="cmore wide" data-unk="1">${what}が分からない店も見る（${lastUnknown.length}件）</button>`}
