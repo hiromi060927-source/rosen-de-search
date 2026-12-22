@@ -742,13 +742,22 @@ async function doSearch(q,label){
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(my!==runId)return;if(results.length)busy=false;render();if(!fitted&&results.length>=3){fitted=true;fitMap()}})};
   const pq=!tag?parseQ(label):null;brandStrict=null;catStrict=null;hpFlags=null;hpOnly=false;let extra=[];
   if(pq&&pq.kind){if(pq.kind==="b")brandStrict=DICT.brands[pq.key];else catStrict=DICT.cats[pq.key];}
-  if(pq&&modsOff!==label){const m=pq.mods,msg=[];
-    if(m.b&&S.budget!==m.b){S.budget=m.b;msg.push("予算〜¥"+m.b.toLocaleString())}
-    if(m.w&&!S.wifi){S.wifi=true;msg.push("Wi-Fiあり")}
+  if(pq&&!pq.kind){const m=pq.mods,C=DICT.cats;let base,q,extraKw=[];
+    if(m.w||/電源|コンセント|充電|作業|勉強/.test(label)){base=C["カフェ"];const wb=Object.values(DICT.brands).filter(b=>b.w);extraKw=wb.flatMap(b=>b.kw);
+      q=["カフェ","コワーキングスペース","ファミレス",...wb.filter(b=>DICT.cats[b.cat]&&!["カフェ"].includes(b.cat)).map(b=>b.q[0]).slice(0,3)]}
+    else if(m.h&&!m.b){base=C["居酒屋"];q=base.q}
+    else{base=C["レストラン"];q=["ランチ","定食","牛丼","ラーメン"];extraKw=[...C["定食"].kw,...C["牛丼"].kw,...C["ラーメン"].kw,...C["うどん"].kw,...C["ハンバーガー"].kw]}
+    catStrict={...base,q,kw:[...new Set([...base.kw,...extraKw])],mode:"cat",cats:[...new Set([...(base.cats||[]),"Cafe","Restaurant"])],hp:base.hp}}
+  // 前の言葉で自動で付けた条件は、次の検索では外す（「安いランチ」の後に「個室」で探しても予算が残らない）
+  if(S.auto){if(S.auto.budget!=null&&S.budget===S.auto.budget)S.budget=S.auto.prevBudget||0;if(S.auto.wifi&&S.wifi)S.wifi=!!S.auto.prevWifi;S.auto=null;save()}
+  if(pq&&modsOff!==label){const m=pq.mods,msg=[];const au={};
+    if(m.b&&S.budget!==m.b){au.prevBudget=S.budget;au.budget=m.b;S.budget=m.b;msg.push("予算〜¥"+m.b.toLocaleString())}
+    if(m.w&&!S.wifi){au.prevWifi=S.wifi;au.wifi=true;S.wifi=true;msg.push("Wi-Fiあり")}
+    if(Object.keys(au).length)S.auto=au;
     if(m.h){hpFlags=m.h;const k=Object.keys(m.h).filter(x=>x!=="lunch"&&m.h[x]);if(k.length)hpOnly=true}
-    if(msg.length){save();setTimeout(()=>toast("条件に「"+msg.join("・")+"」を付けました（✕で外せます）"),300)}
+    if(msg.length){save();setTimeout(()=>toast("この検索だけ「"+msg.join("・")+"」で絞りました（✕で外せます）"),300)}
     if(pq.x&&NZ(label)!==NZ(pq.kind==="b"?pq.key:(catStrict?catStrict.q[0]:"")))extra=[label]}
-  const ck=pq&&pq.kind?null:!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?catKey(label||term)||catKey(term):null;if(!(pq&&pq.kind))catStrict=ck?CAT[ck]:null;
+  const ck=pq&&pq.kind?null:!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?catKey(label||term)||catKey(term):null;if(!(pq&&pq.kind)&&!catStrict)catStrict=ck?CAT[ck]:null;
   catRule=!catStrict&&!brandStrict&&!tag&&!BRANDS[term]&&!BRANDS[NZ(term)]?(SYN[label]||SYN[term]||[term]):null;
   freeTerm=!tag&&!GENERIC.has(term)&&!SYN[term]&&!term.includes(" ")&&!BRANDS[term]&&!BRANDS[NZ(term)]?term:null;
   if(catStrict||brandStrict||hpFlags)freeTerm=null;
@@ -870,11 +879,11 @@ function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const cmp=S.mode!=="map";
   h+=`<div class="sh${cmp?" sc":""}">${cmp?`<div class="tseg sm"><button data-dir="go" aria-pressed="${S.dir!=="back"}">行き</button><button data-dir="back" aria-pressed="${S.dir==="back"}">帰り</button></div>`:""}<span class="cnt"><b>${f.length}件</b>　${focusSt?esc(focusSt.n)+"駅のまわり":(isFree()?(S.freeLegs.length?"路線の":S.freeSt?"":"近くの"):S.teiki?"定期内の":"全線の")+stations().length+"駅"}${cmp?"":"・"+esc(S.sort==="station"?"駅から近い順":(o?o.lab:"")+"から近い順")}${prog<1&&results.length?"・検索中…":etaBusy?"・徒歩時間を確認中…":""}</span><span class="sp"></span>${f.length?`<button class="lb" data-mode="${cmp?"map":"cmp"}">${cmp?"地図で見る":"駅ごとに比べる"}</button>`:""}</div>`;
   const hidden=(results||[]).length-f.length;
-  if(!f.length&&lastUnknown.length&&(S.budget||S.wifi)&&cmp){el.classList.add("cmpm");h+=`<div id="cmp"><p class="note" style="margin:4px 2px 10px">条件に合うと確認できた店はありませんでした。${S.budget?"予算":""}${S.budget&&S.wifi?"・":""}${S.wifi?"Wi-Fi":""}の情報がない店が${lastUnknown.length}件あります。</p>${cmpHTML([])}</div>`}
+  if(!f.length&&lastUnknown.length&&(S.budget||S.wifi)&&cmp){el.classList.add("cmpm");showUnknown=true;h+=`<div id="cmp"><p class="note" style="margin:4px 2px 10px">条件に合うと確認できた店はありませんでした。${S.budget?"予算":""}${S.budget&&S.wifi?"・":""}${S.wifi?"Wi-Fi":""}の情報がない店が${lastUnknown.length}件あります。</p>${cmpHTML([])}</div>`}
   else if(!f.length&&focusSt&&Object.keys(lastStCnt).length){const rs=routeSts();const i=rs.findIndex(s=>s.n===focusSt.n);
     const near=rs.map((s,j)=>({s,j,n:lastStCnt[s.n]||0})).filter(x=>x.n&&x.j!==i).sort((a,b)=>Math.abs(a.j-i)-Math.abs(b.j-i)).slice(0,3);
     h+=`<div class="msg">${esc(focusSt.n)}駅のまわりには「${esc(S.ql)}」が見つかりませんでした。<div class="qk">${near.map(x=>`<button class="ch" data-gost="${esc(x.s.n)}">${Math.abs(x.j-i)===1?"隣の":""}${esc(x.s.n)}駅なら${x.n}件</button>`).join("")}<button class="ch" data-gost="">区間ぜんぶを見る</button></div></div>`}
-  else if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>時間や予算の条件で${hidden}件を外しています。`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
+  else if(!f.length)h+=`<div class="msg">${focusSt?esc(focusSt.n)+"駅から":"区間内の駅から"}徒歩${S.walk}分以内に「${esc(S.ql)}」は見つかりませんでした。${hidden>0?`<br>${[S.budget?"予算":"",S.wifi?"Wi-Fi":"",S.time!=="any"?"時間":""].filter(Boolean).join("・")||"条件"}の条件で${hidden}件を外しています${lastUnknown.length?`（うち${lastUnknown.length}件は情報がないだけ）`:""}。`:""}${lastUnknown.length?`<div class="qk"><button class="ch on" data-showunk="1">情報がない${lastUnknown.length}件も見る</button></div>`:""}<div class="qk">${S.walk<15?`<button class="ch" data-widen="${S.walk<10?10:15}">徒歩${S.walk<10?10:15}分まで広げる</button>`:""}${focusSt?`<button class="ch" data-allst="1">区間ぜんぶで探す</button>`:""}<button class="ch" id="walkBtn2">条件を変える</button></div></div>`;
   else if(cmp)h+=`<div id="cmp">${cmpHTML(f)}</div>`;
   else h+=`<div id="car">${f.map((p,i)=>`<div class="cc${p.photo?" hasph":""}${i===0?" best":""}" role="button" tabindex="0" data-id="${esc(p.id)}">${cardBody(p)}${favBtn(p)}</div>`).join("")}</div>`;
   if(hpUsed&&(results||[]).some(p=>p.hp))h+=`<div class="hpw">${HPC}</div>`;
@@ -1277,6 +1286,7 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
   const mo=e.target.closest("[data-more]");if(mo){openSt.add(mo.dataset.more);render();return}
   if(e.target.closest("[data-passed]")){showPassed=true;render();return}
   if(e.target.closest("[data-unk]")){showUnknown=true;render();return}
+  if(e.target.closest("[data-showunk]")){showUnknown=true;S.mode="cmp";save();render();return}
   const gs=e.target.closest("[data-gost]");if(gs){const n=gs.dataset.gost;if(!n){focusSt=null;sel=null;drawBase();render();fitMap()}else toggleSt(n);return}
   const r=e.target.closest(".crow");if(r){pickPin(r.dataset.id);for(const x of document.querySelectorAll(".crow"))x.classList.toggle("on",x.dataset.id===r.dataset.id);const p=visible().find(x=>x.id===r.dataset.id);if(p)panTo(p);return}
   const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id)}});

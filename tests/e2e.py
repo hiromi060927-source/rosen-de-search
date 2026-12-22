@@ -94,6 +94,11 @@ with sync_playwright() as p:
     check("駅ごとの比較（店が多い駅など）が出る", pg.locator(".sumr button").count() >= 2)
     t = search("焼肉"); check("焼肉：携帯ショップやコンビニを出さない", "ドコモ" not in t and "ファミリーマート" not in t, t[:200])
     t = search("wifiあるカフェ"); check("wifiあるカフェ：チェーンのWi-Fiと分からない店の別枠", "Wi-Fi（チェーン）" in t and "分からない店" in t, t[:300])
+    t2 = search("Wi-Fi"); check("「Wi-Fi」だけで探す：Wi-Fiのあるカフェが出る（0件にならない）", "Wi-Fi（チェーン）" in t2 and "見つかりませんでした" not in t2, t2[:300])
+    for qq in ["電源", "安い", "個室"]:
+        t3 = search(qq); check("「%s」だけで探しても0件の行き止まりにならない" % qq, "crow" in pg.evaluate('document.getElementById("sheet").innerHTML') or "情報がない" in t3, t3[:200])
+    pg.click('[data-off="budget"]') if pg.locator('[data-off="budget"]').count() else None; pg.wait_for_timeout(300)
+    search("wifiあるカフェ")
     S = json.loads(pg.evaluate('localStorage.getItem("rosen:v1")') or "{}")
     check("言葉から条件（Wi-Fi）が付く", S.get("wifi") is True, S.get("wifi"))
     pg.click('[data-off="wifi"]'); pg.wait_for_timeout(2500)
