@@ -80,6 +80,8 @@ vr|vr/vrゲーム/バーチャル|vr/バーチャル/virtual||AmusementPark|kw||
 日焼けサロン|日焼けサロン/日サロ/タンニング|日焼け/タンニング/tanning||BeautySalon|kw||日焼けサロン
 酸素カプセル|酸素カプセル/酸素バー|酸素||Spa|kw||酸素カプセル
 ヘッドスパ|ヘッドスパ|ヘッドスパ/スパ/spa/頭||BeautySalon,Spa|kw||ヘッドスパ
+遊び|遊び/遊ぶ/遊べる/遊び場/暇つぶし/友達と遊ぶ|カラオケ/karaoke/ゲーム/game/ゲーセン/ラウンドワン/round1/タイトー/gigo/セガ/namco/ボウリング/ボーリング/ビリヤード/ダーツ/卓球/シネマ/cinema/映画/toho/バッティング/スポッチャ/漫画/ネットカフェ/快活/脱出/謎解き/ボードゲーム/ジャンカラ/ビッグエコー/まねきねこ||AmusementPark,MovieTheater,Bowling,Nightlife|kw||カラオケ/ゲームセンター/ボウリング/映画館
+買い物|買い物/ショッピング/お買い物/ショップ巡り|モール/mall/百貨店/デパート/ショッピング/ルクア/グランフロント/ロフト/loft/ハンズ/hands/ユニクロ/uniqlo/gu/無印/muji/ニトリ/ドン・キホーテ/ドンキ/3coins/スリーコインズ/zara/h&m/パルコ/parco/ルミネ/イオン/aeon/ららぽーと/雑貨|買取/携帯|ShoppingCenter,Store|kw||ショッピングモール/雑貨/洋服
 証券|証券会社/証券/投資相談|証券/securities/野村/大和/smbc日興/みずほ証券||Bank|kw||証券会社
 """.strip()
 

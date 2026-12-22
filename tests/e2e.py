@@ -63,6 +63,7 @@ with sync_playwright() as p:
     t = search("古着屋"); check("古着屋：買取店を出さない", "買取" not in t and "セカンドストリート" in t, t[:200])
     t = search("ライフフィット"); check("ライフフィット：他のジムを出さない", "LIFE FIT" in t and "エニタイム" not in t and "カーブス" not in t, t[:200])
     t = search("ジム"); check("ジム：いろんなジムが出る", "エニタイム" in t and "カーブス" in t, t[:200])
+    check("駅ごとの比較（店が多い駅など）が出る", pg.locator(".sumr button").count() >= 2)
     t = search("焼肉"); check("焼肉：携帯ショップやコンビニを出さない", "ドコモ" not in t and "ファミリーマート" not in t, t[:200])
     t = search("wifiあるカフェ"); check("wifiあるカフェ：チェーンのWi-Fiと分からない店の別枠", "Wi-Fi（チェーン）" in t and "分からない店" in t, t[:300])
     S = json.loads(pg.evaluate('localStorage.getItem("rosen:v1")') or "{}")
