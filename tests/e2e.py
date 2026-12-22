@@ -31,6 +31,18 @@ jp = os.path.join(tempfile.mkdtemp(), "p.js"); open(jp, "w", encoding="utf-8").w
 r = json.loads(subprocess.check_output(["node", jp, os.path.join(HERE, "queries1.json"), os.path.join(HERE, "queries2.json")]))
 check("言葉の読み解き 2万通り（読み違い50件未満・読めない10件未満）", r["bad"] < 50 and r["none"] < 10, r)
 
+# 1a) 種類の判定の精度（実在しそうな店名で、出すべき店／出してはいけない店）
+hk = html[html.index("function hasKey("):html.index("\n", html.index("return NZ(name).includes(NZ(k))}")) + 1]
+cm = html[html.index("function kwHit("):html.index("const DICT=")]
+js3 = nz + hk + cm + dict_js + "\n" + pq + r"""
+let tp=0,fn=0,fp=0;const bad=[];for(const f of process.argv.slice(2)){for(const [q,v] of Object.entries(require(f))){const r=parseQ(q);let ok;
+  if(r&&r.kind==="c"){const c=DICT.cats[r.key];ok=n=>catMatch(n,c)}else if(r&&r.kind==="b"){const b=DICT.brands[r.key];ok=n=>b.kw.some(k=>hasKey(n,k))}else{fn+=v.in.length;continue}
+  for(const n of v.in){if(ok(n))tp++;else{fn++;bad.push("×"+q+"→"+n)}}for(const n of v.out)if(ok(n)){fp++;bad.push("混入 "+q+"→"+n)}}}
+console.log(JSON.stringify({r:tp/(tp+fn),p:tp/(tp+fp),bad}));"""
+jp3 = os.path.join(tempfile.mkdtemp(), "c.js"); open(jp3, "w", encoding="utf-8").write(js3)
+r3 = json.loads(subprocess.check_output(["node", jp3, os.path.join(HERE, "precision.json"), os.path.join(HERE, "precision2.json")]))
+check("種類の判定：取りこぼし率・混入率とも3%%未満（再現率%.3f／適合率%.3f）" % (r3["r"], r3["p"]), r3["r"] >= 0.97 and r3["p"] >= 0.97, r3["bad"][:5])
+
 # 1b) 営業時間・予算の読み取り
 s0 = html.index("const WD="); e0 = html.index("function hpShop(s)")
 b0 = html.index("function hpBudget(s)")
@@ -76,6 +88,8 @@ with sync_playwright() as p:
         return pg.evaluate('document.getElementById("sheet").innerText')
     t = search("古着屋"); check("古着屋：買取店を出さない", "買取" not in t and "セカンドストリート" in t, t[:200])
     t = search("ライフフィット"); check("ライフフィット：他のジムを出さない", "LIFE FIT" in t and "エニタイム" not in t and "カーブス" not in t, t[:200])
+    hrefs = pg.evaluate('[...document.querySelectorAll("#sheet a.gb")].map(a=>a.href)')
+    check("詳細・マップはGoogleマップに飛ぶ", hrefs and all("google.com/maps" in h for h in hrefs) and any("/dir/" in h and "travelmode=walking" in h for h in hrefs), hrefs[:2])
     t = search("ジム"); check("ジム：いろんなジムが出る", "エニタイム" in t and "カーブス" in t, t[:200])
     check("駅ごとの比較（店が多い駅など）が出る", pg.locator(".sumr button").count() >= 2)
     t = search("焼肉"); check("焼肉：携帯ショップやコンビニを出さない", "ドコモ" not in t and "ファミリーマート" not in t, t[:200])
