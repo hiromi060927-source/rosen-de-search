@@ -31,6 +31,20 @@ jp = os.path.join(tempfile.mkdtemp(), "p.js"); open(jp, "w", encoding="utf-8").w
 r = json.loads(subprocess.check_output(["node", jp, os.path.join(HERE, "queries1.json"), os.path.join(HERE, "queries2.json")]))
 check("言葉の読み解き 2万通り（読み違い50件未満・読めない10件未満）", r["bad"] < 50 and r["none"] < 10, r)
 
+# 1b) 営業時間・予算の読み取り
+s0 = html.index("const WD="); e0 = html.index("function hpShop(s)")
+b0 = html.index("function hpBudget(s)")
+js2 = html[b0:html.index("/* 営業時間", b0)] + html[s0:e0] + r"""
+const r=[hpHours("月～土: 17:00～翌2:00 日: 17:00～24:00",new Date(2026,11,20)),hpHours("月～土: 17:00～翌2:00 日: 17:00～24:00",new Date(2026,11,23)),
+ hpHours("11:00～15:00 （L.O. 14:30）17:00～23:00"),hpHours("24時間営業"),JSON.stringify(hpBudget("1001～1500円")),JSON.stringify(hpBudget("～500円"))];console.log(JSON.stringify(r));"""
+jp2 = os.path.join(tempfile.mkdtemp(), "h.js"); open(jp2, "w", encoding="utf-8").write(js2)
+r2 = json.loads(subprocess.check_output(["node", jp2]))
+check("営業時間：曜日ごとなら今日の分（日曜）", r2[0] == "今日 17:00〜24:00", r2[0])
+check("営業時間：曜日ごとなら今日の分（水曜）", r2[1] == "今日 17:00〜翌2:00", r2[1])
+check("営業時間：昼と夜の2部", r2[2] == "11:00〜15:00 / 17:00〜23:00", r2[2])
+check("営業時間：24時間営業", r2[3] == "24時間営業", r2[3])
+check("予算：1001～1500円", r2[4] == '{"lo":1001,"hi":1500}' and r2[5] == '{"lo":0,"hi":500}', r2[4:])
+
 # 2) 画面の動き
 with sync_playwright() as p:
     b = p.chromium.launch()
