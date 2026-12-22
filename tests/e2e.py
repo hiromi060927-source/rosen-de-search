@@ -34,7 +34,7 @@ check("言葉の読み解き 2万通り（読み違い50件未満・読めない
 # 2) 画面の動き
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, geolocation={"latitude": 34.7206, "longitude": 135.4851}, permissions=["geolocation"]); pg = ctx.new_page()
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("https://cdn.apple-mapkit.com/**", lambda r: r.fulfill(path=os.path.join(HERE, "mock-mapkit.js"), content_type="application/javascript"))
     pg.route("**/webservice.recruit.co.jp/**", lambda r: r.fulfill(body=json.dumps(HP, ensure_ascii=False), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}))
@@ -78,6 +78,17 @@ with sync_playwright() as p:
     check("一覧を上まで引っぱると全画面", "tall" in pg.evaluate('document.getElementById("sheet").className'))
     pg.click("#condBtn"); pg.wait_for_timeout(300)
     check("条件の画面に決定ボタン", pg.locator("#ovGo").count() == 1)
+    # どこでも（路線を入れずに駅のまわり／現在地の近く）
+    if pg.locator("#ovX").count() and pg.locator("#ov.on").count(): pg.click("#ovX"); pg.wait_for_timeout(200)
+    pg.click('[data-nav="free"]'); pg.wait_for_timeout(400)
+    pg.wait_for_timeout(2500)
+    check("どこでも：路線なしで現在地の近くを探す", "現在地の近く" in pg.inner_text("#lpTxt") and pg.locator(".crow").count() > 0, pg.inner_text("#lpTxt"))
+    if not pg.locator("#fSt").count(): pg.click("#lineBtn"); pg.wait_for_timeout(300)
+    check("どこでも：場所を選ぶ画面が出る", pg.locator("#fSt").count() == 1)
+    pg.fill("#fSt", "十三"); pg.wait_for_timeout(200); pg.click('#fSug .rsg:has(b:text-is("十三"))'); pg.wait_for_timeout(3500)
+    check("どこでも：駅のまわりで探せる", "十三駅のまわり" in pg.inner_text("#lpTxt") and pg.locator(".crow").count() > 0, pg.inner_text("#lpTxt"))
+    pg.click('[data-nav="search"]'); pg.wait_for_timeout(3000)
+    check("定期区間に戻ると区間が見出しに戻る", "→" in pg.inner_text("#lpTxt"), pg.inner_text("#lpTxt"))
     check("ページのエラーなし", not errs, errs[:3])
     b.close()
 
