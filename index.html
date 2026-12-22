@@ -298,7 +298,7 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 </style>
 <nav id="nav">
   <button data-nav="search" aria-current="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h4"/></svg>定期区間</button>
-  <button data-nav="free"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>どこでも</button>
+  <button data-nav="free"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>探す</button>
   <button data-nav="saved"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>保存</button>
   <button data-nav="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
 </nav>
@@ -766,7 +766,7 @@ function renderTop(){
   const lg=AL().filter(g=>BY[g.id]);
   $("lpTxt").textContent=isFree()&&!lg.length?(S.freeSt?S.freeSt.n+"駅のまわり":"現在地の近く"):!ls.length?"定期の区間を登録":lg.length?BY[lg[0].id].st[lg[0].a].n+" → "+BY[lg[lg.length-1].id].st[lg[lg.length-1].b].n:ls.length===1?ls[0].disp:ls[0].short+" ほか"+(ls.length-1)+"路線";
   const has=!!S.ql;$("qTxt").textContent=has?S.ql:"帰り道に何を探す？";$("qTxt").classList.toggle("ph",!has);$("qClr").hidden=!has;
-  $("teikiBtn").hidden=isFree();$("modeTag").textContent=isFree()?"どこでも":"定期区間";$("modeTag").classList.toggle("fr",isFree());
+  $("teikiBtn").hidden=isFree();$("modeTag").textContent=isFree()?"探す":"定期区間";$("modeTag").classList.toggle("fr",isFree());
   for(const b of $("teikiBtn").children)b.setAttribute("aria-pressed",String(b.dataset.tk==="1"===!!S.teiki));
   const n=condCount();$("condN").hidden=!n;$("condN").textContent=n;
   const CLK=`<svg class="hi2" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
