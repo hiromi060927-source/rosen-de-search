@@ -253,6 +253,23 @@ header{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-ins
 .rdw{position:sticky;bottom:0;padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);margin-top:4px}.rdw .rok{margin-top:0}
 .ovf{padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.ovf .rok{margin-top:0}
 .fbig{width:100%;text-align:start;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:var(--soft);margin:4px 0 10px}.fbig b{font-size:16px}.fbig span{font-size:12px;color:var(--sub)}.fclr{font-size:13px;color:var(--sub);padding:8px 0;text-decoration:underline}
+#wel{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(16px + env(safe-area-inset-bottom));transition:opacity .25s}
+#wel.bye{opacity:0}
+.wsl{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wsl::-webkit-scrollbar{display:none}
+.wsl section{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 32px}
+.wic{width:84px;height:84px;border-radius:26px;background:var(--accs);display:grid;place-items:center;font-size:42px;margin-bottom:28px}
+.wsl h2{font-size:30px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px;font-weight:900}
+.wsl p{font-size:16px;line-height:1.7;color:var(--sub);margin:0}
+.wdots{display:flex;gap:7px;justify-content:center;margin:8px 0 20px}.wdots i{width:7px;height:7px;border-radius:9px;background:var(--line);transition:.2s}.wdots i.on{width:22px;background:var(--acc)}
+.wbt{padding:0 20px}.wsk{display:block;width:100%;margin-top:10px;padding:12px;color:var(--sub);font-size:14px;font-weight:700}
+.prc{display:block;margin:4px 0 10px;padding:12px 14px;border-radius:16px;background:var(--accs);color:var(--ink);text-decoration:none;position:relative}
+.prc b{display:block;font-size:15px}.prc small{color:var(--sub);font-size:12px}.prl{position:absolute;top:10px;right:12px;font-size:10px;font-weight:800;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:1px 5px}
+.adw{margin:14px 0;padding:8px;border-radius:14px;background:var(--soft)}.adw small{font-size:10px;color:var(--sub)}
+.mrow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;text-align:left}.mrow span{color:var(--sub);font-size:13px}
+.legal{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0 4px}.legal a{font-size:12px;color:var(--sub)}
+.plul{list-style:none;padding:0;margin:0 0 8px}.plul li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.plul span{color:var(--sub);font-size:13px}
+.plbtn{display:grid;place-items:center;text-decoration:none}.plbtn:disabled{opacity:.45}
+.plin{display:flex;gap:8px}.plin .inp{flex:1}.plusok{padding:12px 14px;border-radius:14px;background:var(--accs);font-weight:800;margin-bottom:10px}
 .home{margin:6px 0 12px;padding:12px 14px;border-radius:16px;background:var(--soft)}
 .radd{width:100%;height:52px;border-radius:16px;border:1.5px dashed var(--line);font-size:15px;font-weight:700;color:var(--acc);margin:4px 0 8px}
 .rhero{font-size:24px;font-weight:800;line-height:1.35;margin:8px 0 18px}
@@ -370,9 +387,20 @@ const $=id=>document.getElementById(id);
 const NZ=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･\-‐－―'’]/g,"");
 const KEY="rosen:v1";
 let FIRST=false;
+/* 収益化の設定：空のままなら何も出ない。値を入れるとその機能が動く */
+const MONEY={
+  plusUrl:"",            // Plus の決済ページ（Stripe Payment Links など）。決済後の戻り先を  ?plus=コード  にする
+  plusPrice:"480円（買い切り）",
+  plusHash:"655ad7dc3923c4f72e6eb0232b69cf102b0e303cb9dadf4fb938ea5a54986494", // Plus コードの SHA-256（コード自体はリポジトリに置かない）
+  adClient:"", adSlot:"",  // Google AdSense（独自ドメインが必要）。Plus の人には出さない
+  contact:"https://github.com/hiromi060927-source/rosen-de-search/issues/new?title=%E6%8E%B2%E8%BC%89%E3%81%AE%E7%9B%B8%E8%AB%87",
+  freeSaved:30           // 無料で保存できる数
+};
+let SPONSORS=[];         // PR枠（sponsors.json）
+const isPlus=()=>!!S.plus;
 let S={scope:"teiki",freeLegs:[],freeSt:null,lines:[],rng:{},hist:[],walk:5,sort:"near",key:"",gkey:"",time:"any",budget:0,teiki:true,view:"map",minRate:0,wifi:false,power:false,base:"",saved:[],q:"",ql:""};
 try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v);else FIRST=true}catch(e){FIRST=true}
-
+if(!S.key&&location.hostname==="hiromi060927-source.github.io")S.key="eyJraWQiOiJWQzNBWTRMTVRXIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJQQktKNlhVSFpKIiwiaWF0IjoxNzk3MzM0NjE0LCJvcmlnaW4iOiJoaXJvbWkwNjA5Mjctc291cmNlLmdpdGh1Yi5pbyIsInNjb3BlIjoibWFwa2l0X2pzIn0.mZLnpbTRT3ULQBVhWOz7UpdvS3jUn3TeFTwTRF8imcGWfpfi8CoMVYiZlbkZVbMWtDFSxpbQyZWH4Gh9D_haTQ";
 S.lines=S.lines.filter(id=>BY[id]);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -835,6 +863,7 @@ function memoOf(p){const f=favOf(p.id);return f&&f.memo?`<div class="memo" style
 function toggleFav(id){const p=(results||[]).find(x=>x.id===id);
   if(favOf(id)){S.saved=S.saved.filter(x=>x.id!==id);save();refreshFav(id);toast("保存を外しました");return}
   if(!p)return;
+  if(!isPlus()&&S.saved.length>=MONEY.freeSaved){openPlus("保存は無料で"+MONEY.freeSaved+"件までです");return}
   S.saved.unshift({id,name:p.name,st:p.st.n,wm:walkOf(p),addr:p.addr||"",la:p.la,lo:p.lo,color:"",memo:"",url:p.demo?"":gMap(p)});
   save();refreshFav(id);toast("保存しました","メモ・色を追加",()=>openFavEdit(id))}
 function refreshFav(id){const f=favOf(id);for(const b of document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`)){b.setAttribute("aria-pressed",!!f);b.style.cssText=f&&f.color?"--hc:"+f.color:""}
@@ -867,19 +896,41 @@ function cmpHTML(f){const by={};for(const p of f)(by[p.st.n]=by[p.st.n]||[]).pus
     if(bd<3000&&(tripKind()||S.homeSt)){passed=sts.slice(0,k).reverse();sts=sts.slice(k)}   // 進む向きの駅を先に
     else sts.sort((a,b)=>dist(here,a)-dist(here,b))}
   const block=s=>(by[s.n]||[]).map(p=>crRow(p,best&&p.id===best.id)).join("");
-  let h="";
+  let h=prHTML(sts);
   if(!focusSt){const cnt=Object.entries(by).filter(([n])=>sts.some(s=>s.n===n));
     if(cnt.length>=2){const most=cnt.slice().sort((a,b)=>b[1].length-a[1].length)[0];
       const near=cnt.map(([n,ps])=>[n,walkOf(ps[0])]).sort((a,b)=>a[1]-b[1])[0];
       const cheap=cnt.map(([n,ps])=>[n,Math.min(...ps.map(p=>p.pr?(p.pr.hi!=null?p.pr.hi:p.pr.lo):1e9))]).filter(x=>x[1]<1e9).sort((a,b)=>a[1]-b[1])[0];
       h+=`<div class="sumr"><button data-gost="${esc(most[0])}"><small>店がいちばん多い</small><b>${esc(most[0])}</b><span>${most[1].length}件</span></button><button data-gost="${esc(near[0])}"><small>駅からいちばん近い</small><b>${esc(near[0])}</b><span>徒歩${near[1]}分</span></button>${cheap?`<button data-gost="${esc(cheap[0])}"><small>いちばん安い</small><b>${esc(cheap[0])}</b><span>〜¥${cheap[1].toLocaleString()}</span></button>`:""}</div>`}}
   h+=`<div class="clist">${sts.map(block).join("")}</div>`;
-  const pb=passed.map(block).join("");if(pb)h+=`<div class="cpass">通り過ぎた駅（${tripKind()==="kaeri"?"帰り":"行き"}の向きと逆）</div><div class="clist">${pb}</div>`;
   const pc=passed.filter(s=>by[s.n]).length;
   if(lastUnknown.length&&(S.budget||S.wifi)){const what=[S.budget?"予算":"",S.wifi?"Wi-Fi":""].filter(Boolean).join("・");
     h+=showUnknown?`<div class="cpass">${what}が分からない店（条件に合うかは「詳細」で確認）</div>`+lastUnknown.slice().sort((a,b)=>walkOf(a)-walkOf(b)).map(p=>crRow(p,false,true)).join(""):`<button class="cmore wide" data-unk="1">${what}が分からない店も見る（${lastUnknown.length}件）</button>`}
+  h+=adHTML();
   if(pc)h+=showPassed?`<div class="cpass">通り過ぎた駅</div>`+passed.map(block).join(""):`<button class="cmore wide" data-passed="1">通り過ぎた駅（${pc}駅）も見る</button>`;
   return h}
+function prHTML(sts){if(!SPONSORS.length||!sts.length)return"";const q=(S.ql||S.q||"").toLowerCase();if(!q)return"";const today=new Date().toISOString().slice(0,10);
+  const lim=Math.max(S.walk,5)*80;
+  for(const s of SPONSORS){if(s.until&&s.until<today)continue;const tags=(s.tags||[]).map(x=>String(x).toLowerCase());
+    if(!tags.some(x=>x&&(q.includes(x)||x.includes(q)))&&!String(s.name).toLowerCase().includes(q))continue;
+    let st=null,bd=1e18;for(const x of sts){const d=dist(x,s);if(d<bd){bd=d;st=x}}if(!st||bd>lim)continue;
+    const wm=Math.max(1,Math.round(bd*1.25/80));
+    return `<a class="prc" href="${esc(s.url||("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name)))}" target="_blank" rel="noopener sponsored"><span class="prl">PR</span><b>${esc(s.name)}</b><small>${esc(st.n)}駅から徒歩${wm}分${s.copy?"・"+esc(s.copy):""}</small></a>`}
+  return""}
+function adHTML(){if(isPlus()||!MONEY.adClient||!MONEY.adSlot)return"";
+  if(!window.__ads){window.__ads=1;const sc=document.createElement("script");sc.async=true;sc.crossOrigin="anonymous";sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+MONEY.adClient;document.head.appendChild(sc)}
+  setTimeout(()=>{try{for(const el of document.querySelectorAll("ins.adsbygoogle:not([data-adsbygoogle-status])"))(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}},50);
+  return `<div class="adw"><small>広告</small><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(MONEY.adClient)}" data-ad-slot="${esc(MONEY.adSlot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`}
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function tryPlus(code){code=(code||"").trim().toUpperCase();if(!code)return false;try{if(await sha(code)===MONEY.plusHash){S.plus=1;save();return true}}catch(e){}return false}
+function openPlus(why){openOv("plus","路線DEサーチ Plus");
+  $("ovB").innerHTML=`${why?`<p class="note" style="margin-top:0;color:var(--pin);font-weight:700">${esc(why)}</p>`:""}
+  ${isPlus()?`<div class="plusok">Plus を使っています。ありがとうございます！</div>`:""}
+  <ul class="plul"><li><b>保存がいくつでも</b><span>無料は${MONEY.freeSaved}件まで</span></li><li><b>広告なし</b><span>一覧の広告を出しません</span></li><li><b>開発の応援</b><span>駅やお店の情報の改善に使います</span></li></ul>
+  <p class="note">探す・地図・行き帰りの自動判定など、ふだん使う機能は全部無料のままです。</p>
+  ${isPlus()?"":MONEY.plusUrl?`<a class="rok plbtn" href="${esc(MONEY.plusUrl)}" target="_blank" rel="noopener">${esc(MONEY.plusPrice)}で Plus にする</a>`:`<button class="rok plbtn" disabled>Plus は準備中です</button>`}
+  ${isPlus()?"":`<div class="lbl">購入済みの方（機種変更など）</div><div class="plin"><input class="inp" id="plIn" placeholder="Plus コード" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="ch" id="plGo">決定</button></div>`}`}
+
 function renderSheet(){if(laCard){try{laCard.v.destroy()}catch(e){}laCard=null}
   const el=$("sheet");
   if(isFree()&&!stations().length){el.innerHTML=`<div class="msg"><b>どこで探す？</b><br>路線を入れなくても、今いる場所や駅のまわりで探せます。<div class="qk"><button class="ch" data-fr="here">📍 現在地の近く</button><button class="ch" data-fr="st">駅を選ぶ</button><button class="ch" data-fr="route">路線で探す</button></div></div>`;return}
@@ -1246,11 +1297,16 @@ function renderSaved(){$("ovB").innerHTML=S.saved.length?S.saved.map(s=>`<div cl
 /* 設定 */
 function openMenu(){openOv("menu","設定");navSel("menu");const sts=stations();const onSite=location.hostname==="hiromi060927-source.github.io";
   $("ovB").innerHTML=`<div class="lbl">現在地が使えないときの基準の駅</div><select class="inp" id="baseSel"><option value="">区間の最初の駅</option>${sts.map(s=>`<option${s.n===S.base?" selected":""}>${esc(s.n)}</option>`).join("")}</select>
+  <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
+  <button class="mrow" id="mPlus"><b>路線DEサーチ Plus</b><span>${isPlus()?"使用中":"保存無制限・広告なし"}</span></button>
+  <button class="mrow" id="mWel"><b>使い方をもう一度見る</b><span>›</span></button>
+  <a class="mrow" href="${esc(MONEY.contact)}" target="_blank" rel="noopener"><b>お店の方へ（掲載のご相談）</b><span>›</span></a>
+  <div class="legal"><a href="terms.html" target="_blank">利用規約</a><a href="privacy.html" target="_blank">プライバシー</a><a href="tokushoho.html" target="_blank">特定商取引法の表記</a></div>
+  <details class="dev"><summary>開発者向けの設定</summary>
   <div class="lbl">ホットペッパー（予算・Wi-Fi・営業時間）</div>
   <p class="note" style="margin-top:0">${hpProxy()?"つながる設定になっています。":"まだつながっていません。中継（Cloudflare Workers）のURLを入れると、飲食店の予算・Wi-Fi・営業時間が出ます。"}</p>
   <input class="inp" id="hpIn" value="${esc(S.hpProxy||"")}" placeholder="https://rosen-hp.〇〇.workers.dev" autocomplete="off" spellcheck="false" inputmode="url">
-  <div class="lbl">アプリのように使う</div><p class="note" style="margin-top:0">Safariの共有ボタン（□↑）→「ホーム画面に追加」で、ホーム画面からすぐ開けます。</p>
-  <details class="dev"><summary>開発者向けの設定</summary>
+
   ${onSite?"":`<div class="lbl">MapKit JS トークン（Apple）</div><input class="inp" id="kIn" value="${esc(S.key)}" placeholder="eyJ…" autocomplete="off" spellcheck="false">`}
   </details>
   <p class="note">${useG?"地図・店の情報：Google マップ":"地図・店の情報・徒歩ルート：Apple Maps"}。飲食店の営業時間・予算・Wi-Fi：${HPC}。駅データ：駅データ.jp。</p>`;
@@ -1311,6 +1367,9 @@ $("sheet").addEventListener("click",e=>{if(e.target.closest("#walkBtn2"))return 
   const r=e.target.closest(".crow");if(r){pickPin(r.dataset.id);for(const x of document.querySelectorAll(".crow"))x.classList.toggle("on",x.dataset.id===r.dataset.id);const p=visible().find(x=>x.id===r.dataset.id);if(p)panTo(p);return}
   const c=e.target.closest(".cc");if(c){if(sel!==c.dataset.id)pickPin(c.dataset.id)}});
 $("ov").addEventListener("click",e=>{const t=e.target;
+  if(t.id==="plGo"){tryPlus($("plIn").value).then(ok=>{if(ok){toast("Plus になりました");openPlus()}else toast("コードが違います")});return}
+  if(t.id==="mPlus"){closeOv();return setTimeout(()=>openPlus(),50)}
+  if(t.id==="mWel"){closeOv();return setTimeout(showWelcome,50)}
   const q=t.closest("[data-q]");if(q){const v=q.dataset.q;const tg=TAGS.find(x=>x.l===v);return tg?doSearch(tg.q,tg.l):doSearch(v)}
   const d=t.closest("[data-del]");if(d){S.hist=S.hist.filter(x=>x!==d.dataset.del);save();return renderSearch()}
   const f=t.closest("[data-f]");if(f&&!f.disabled){const k=f.dataset.f;S[k]=k==="sort"||k==="time"?f.dataset.v:k==="teiki"?f.dataset.v==="1":+f.dataset.v;save();renderWalk();if(k!=="teiki"&&!(k==="walk"&&S.walk>searchedWalk)){sel=null;render()}return}
@@ -1325,8 +1384,27 @@ $("ov").addEventListener("click",e=>{const t=e.target;
   const sh=t.closest("[data-share]");if(sh){const p=(results||[]).find(x=>x.id===sh.dataset.share);if(p)sharePlace(p);return}
   const u=t.closest("[data-unsv]");if(u){const id=u.dataset.unsv;S.saved=S.saved.filter(x=>x.id!==id);save();renderSaved();refreshFav(id)}});
 
+window.__rds={get S(){return S},save,toggleFav,visible,render,isPlus,setSponsors:j=>{SPONSORS=j;render()}};   // テスト用
+/* ---------- 初回の案内 ---------- */
+function showWelcome(){if($("wel"))return;const w=document.createElement("div");w.id="wel";w.setAttribute("role","dialog");w.setAttribute("aria-label","はじめに");
+  const P=[["🚃","定期の区間の駅、<br>ぜんぶで探す","乗る駅と降りる駅を入れるだけ。途中の駅のまわりのお店も、近い駅から順に並びます。"],
+    ["🏠","行きか帰りか、<br>自動でわかる","最寄り駅を決めておくと、今いる場所から判断。これから通る駅を先に出します。"],
+    ["🔎","言葉で、<br>ちょうどいい店","「ジム」「Wi-Fi カフェ」「安い居酒屋」。チェーン名ならそのお店だけに絞ります。"]];
+  w.innerHTML=`<div class="wsl">${P.map((p,i)=>`<section><div class="wic">${p[0]}</div><h2>${p[1]}</h2><p>${p[2]}</p></section>`).join("")}</div>
+   <div class="wdots">${P.map((_,i)=>`<i${i?"":" class=on"}></i>`).join("")}</div>
+   <div class="wbt"><button class="rok" id="wNext">次へ</button><button class="wsk" id="wSkip">登録せずに、今いる場所の近くを探す</button></div>`;
+  document.body.appendChild(w);const sl=w.querySelector(".wsl");let cur=0;
+  const upd=()=>{cur=Math.round(sl.scrollLeft/sl.clientWidth);w.querySelectorAll(".wdots i").forEach((d,i)=>d.classList.toggle("on",i===cur));$("wNext").textContent=cur>=P.length-1?"定期区間を登録する":"次へ"};
+  sl.addEventListener("scroll",()=>requestAnimationFrame(upd),{passive:true});
+  const end=()=>{S.onb=1;save();w.classList.add("bye");setTimeout(()=>w.remove(),250)};
+  $("wNext").onclick=()=>{if(cur<P.length-1){sl.scrollTo({left:(cur+1)*sl.clientWidth,behavior:"smooth"});cur++;upd();return}end();if(isFree()){S.scope="teiki";save();syncLegs();navSel("search")}setTimeout(openLines,260)};
+  $("wSkip").onclick=()=>{end();S.scope="free";save();syncLegs();navSel("free");locate().then(()=>{drawBase();render();fitMap();setTimeout(openSearch,200)})}}
+
 /* ---------- 起動 ---------- */
 S.view="map";svgBase();render();applyView();
+(()=>{const u=new URLSearchParams(location.search);const c=u.get("plus");if(c)tryPlus(c).then(ok=>{toast(ok?"Plus になりました。ありがとうございます！":"Plus コードを確認できませんでした");history.replaceState(null,"",location.pathname)})})();
+fetch("sponsors.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(j=>{if(Array.isArray(j)&&j.length){SPONSORS=j;if(results)render()}}).catch(()=>{});
+if("serviceWorker"in navigator&&location.hostname.endsWith("github.io"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 /* 駅バーの使い方を1回だけ案内（最初に結果が出たとき） */
 let tipShown=!!S.tip1;function stripTip(){if(tipShown||!results||!results.length)return;tipShown=true;S.tip1=1;save();
   const b=document.createElement("div");b.className="tip1";b.innerHTML=`駅をタップ → その駅のまわりだけ表示。<b>数字はその駅の件数</b>です。一覧は上下に引っぱれます。<button aria-label="閉じる">OK</button>`;
@@ -1336,7 +1414,8 @@ try{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);if(ios&&!navigator.st
   const b=document.createElement("div");b.className="a2hs";b.innerHTML=`<b>全画面で使う</b><span>共有ボタン（□↑）→「ホーム画面に追加」で、ブラウザのバーが消えて地図が広くなります。</span><button aria-label="閉じる">✕</button>`;
   b.querySelector("button").onclick=()=>{S.a2hs=1;save();b.remove()};document.body.appendChild(b)}}catch(e){}
 syncLegs();navSel(isFree()?"free":"search");
-if(!isFree()&&(FIRST||!S.lines.length))setTimeout(openLines,300);else if(isFree()&&!S.freeLegs.length&&!S.freeSt)locate().then(()=>{if(isFree()){drawBase();render();fitMap()}});
+if(!S.onb&&!S.legs.length&&!new URLSearchParams(location.search).has("noonb"))showWelcome();
+else if(!isFree()&&(FIRST||!S.lines.length))setTimeout(openLines,300);else if(isFree()&&!S.freeLegs.length&&!S.freeSt)locate().then(()=>{if(isFree()){drawBase();render();fitMap()}});
 const ro=new ResizeObserver(()=>{if(svgOn())vbApply()});ro.observe(svg);
 requestAnimationFrame(()=>fitMap());
 (async()=>{if(await loadG()){await initG();fitMap()}else if(await loadMK()){initMK();fitMap()}render();if(S.q)await doSearch(S.q,S.ql);

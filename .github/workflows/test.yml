@@ -10,4 +10,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 公開版に地図トークンが入っているか
+        run: grep -q 'S.key="eyJ' index.html
       - run: python tests/e2e.py index.html
